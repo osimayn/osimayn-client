@@ -2054,7 +2054,6 @@
     satir('Show locked filtresini hep kapalı tut', () => passKapali, v => { passKapali = v; kaydetAyar('hx-fp', v); });
     satir('Show full filtresini hep kapalı tut', () => fullKapali, v => { fullKapali = v; kaydetAyar('hx-ff', v); });
     satir('Maç başına otomatik rec ("Oto Rec" klasörüne kaydedilir)', () => otoRecAcik, v => { otoRecAcik = v; kaydetAyar('kic-otorec', v); });
-    satir('Otomatik güncelleme (açılışta GitHub\'dan yeni sürüm kontrol edilir, bilgin gönderilmez)', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
     bolum.input.appendChild(avatarSatiri());
     bolum.input.appendChild(tusSatiri('Rec (kayıt) tuşu', 'kic-rec-tus'));
     bolum.input.appendChild(tusSatiri('Klip tuşu', 'kic-klip-tus'));
@@ -2062,6 +2061,7 @@
     bolum.input.appendChild(sohbetKisayollari());
     bolum.genel.appendChild(dizilimAyari());
     bolum.genel.appendChild(klasorAyari());
+    satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(cizgiAyari());
     bolum.video.appendChild(klipKaliteAyari());
