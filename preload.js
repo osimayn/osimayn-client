@@ -13,6 +13,7 @@ try {
         otoRec: () => ipcRenderer.send('kic-otorec'), odaAdi: a => ipcRenderer.send('kic-oda', a),
         indirildi: f => ipcRenderer.on('kic-indi', (e, b) => f(b)),
         kapaniyor: f => ipcRenderer.on('kic-kapaniyor', () => f()),
+        guncelAl: () => ipcRenderer.sendSync('kic-guncel-al'), guncelYaz: v => ipcRenderer.send('kic-guncel-yaz', v),
         resimKopyala: u => ipcRenderer.invoke('kic-resim', u) };
     } catch (e) {}
     yukle(process.env.KIC_SCRIPT, 'script');                 // takım renkleri / FPS / menü
