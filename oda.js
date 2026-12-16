@@ -1244,15 +1244,17 @@
       }
       return alt;
     };
+    const KAP = 430, alt0 = altSinir(), r0 = g.getBoundingClientRect();
+    if (g.dataset.kicKb && Math.abs(+g.dataset.kicKb - alt0) < 0.5 && r0.bottom <= alt0 + 0.5 && r0.height <= KAP + 0.5) return;   // değişen bir şey yoksa dokunma (kaydırma takılmasın)
     g.style.maxHeight = 'none';
-    let boy = altSinir() - g.getBoundingClientRect().top;
+    let boy = Math.min(KAP, altSinir() - g.getBoundingClientRect().top);
     for (let i = 0; i < 6; i++) {               // pencere ortalanıyorsa boy değişince yeri de değişir: tekrar ölç
       g.style.maxHeight = Math.max(80, boy) / (g.currentCSSZoom || 1) + 'px';
       const tasma = g.getBoundingClientRect().bottom - altSinir();
       if (tasma <= 0.5) break;
       boy -= tasma;
     }
-    g.scrollTop = yer;
+    g.scrollTop = yer; g.dataset.kicKb = String(altSinir());
   }
   function zoomSabitle() {
     const z = zoomDeger, ters = Math.abs(z - 1) < 0.005 ? '' : String(1 / z);
@@ -1769,6 +1771,7 @@
           const tema = golRenk === 'tema' && temaRenk();
           let forma = null; if (!tema) try { forma = skorForma(img.kicC); } catch (e) {}
           const renk = tema || (forma ? forma.renkler[0] : rgbYap(img.kicC));
+          if (img.kicT === 'Red' || img.kicT === 'Blue') try { golMuzik(img.kicT === 'Red' ? 'red' : 'blue'); } catch (e) { hataYaz('muzik', e); }
           this.save(); this.transform(s, 0, 0, s, 0, 0);
           golCiz(this, golCeviri(img.kicT), renk, arguments[1] + img.width / 2, arguments[2] + img.height / 2, golStil, forma);
           this.restore(); return;
@@ -1823,7 +1826,10 @@
     } catch (e) { hataYaz('ozel', e); return null; }
   }
   const golOnb = new Map();
+  let mzAktif = ls('kic-gm-aktif', '0') === '1';            // gol müziği açıkken Haxball'un gol sesi susar
+  const sessiz = new AudioBuffer({ length: 1, sampleRate: 44100 });
   function golTampon(b) {                       // Haxball'un gol sesi yerine çalınacak tampon
+    if (mzAktif) return sessiz;
     if (golSecim === 'yok' && golVol === 100) return b;
     const kaynak = golSecim === 'yok' ? b : sentez(golSecim);
     if (!kaynak) return b;                          // özel ses henüz çözülmediyse Haxball'un kendisi çalar
@@ -1842,6 +1848,80 @@
   }
   const golDinle = async () => { await ozelYukle(golSecim); const b = golSecim === 'yok' ? golAsil : sentez(golSecim); if (b) sesCal(b, golVol / 100); };
   ozelYukle(golSecim);
+
+  // ---------- Gol müziği: attığımızda / yediğimizde ayrı (kullanıcının mp3'ü, kırpılmış halde saklanır) ----------
+  // Kendi takımımız: oda görünümündeki Red/Blue/Spectators listelerinden, nick'imizin hangisinde olduğuna bakılır
+  const takimListe = new Set();
+  try {
+    const rc = Node.prototype.replaceChild;
+    Node.prototype.replaceChild = function (yeni, eski) {
+      try {
+        const h = eski && eski.getAttribute && eski.getAttribute('data-hook');
+        if (h === 'red-list' || h === 'blue-list' || h === 'spec-list') {
+          if (h === 'red-list') takimListe.clear();                       // yeni oda görünümü: eskileri bırak
+          yeni.setAttribute('data-kic-takim', h.slice(0, -5)); takimListe.add(yeni);
+        }
+      } catch (e) {}
+      return rc.apply(this, arguments);
+    };
+  } catch (e) { hataYaz('muzik', e); }
+  function benimTakim() {
+    let ad = ''; try { ad = (localStorage.getItem('player_name') || '').trim(); } catch (e) {}
+    if (!ad) return null;
+    for (const l of takimListe) {
+      for (const n of l.querySelectorAll('.player-list-item [data-hook="name"]')) if ((n.textContent || '').trim() === ad) return l.getAttribute('data-kic-takim');
+    }
+    return null;
+  }
+  const MZ_SR = 22050, MZ_MAX = 15;
+  const MUZIK = { att: { buf: null, j: null }, yed: { buf: null, j: null } };
+  const mzAnahtar = s => 'kic-gm-' + s;
+  function mzTampon(j) {                                  // kayıtlı 16 bit mono PCM -> AudioBuffer
+    const bin = atob(j.b64), n = bin.length >> 1, ab = new AudioBuffer({ length: n, sampleRate: j.sr }), d = ab.getChannelData(0);
+    for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v > 32767) v -= 65536; d[i] = v / 32768; }
+    return ab;
+  }
+  function mzYukle(s) {
+    try { const j = JSON.parse(localStorage.getItem(mzAnahtar(s)) || 'null'); if (j && j.b64) { MUZIK[s].j = j; MUZIK[s].buf = mzTampon(j); } }
+    catch (e) { hataYaz('muzik', e); }
+  }
+  function mzKaydet(s) { try { localStorage.setItem(mzAnahtar(s), JSON.stringify(MUZIK[s].j)); return true; } catch (e) { return false; } }
+  function mzKirp(ham, bas, sure) {                       // ham AudioBuffer'dan [bas, bas+sure] sn'yi mono 22 kHz 16 bit yapar
+    sure = Math.min(MZ_MAX, Math.max(0.5, sure)); bas = Math.max(0, bas);
+    const ks = ham.sampleRate, adim = ks / MZ_SR, b0 = Math.floor(bas * ks);
+    const n = Math.min(Math.floor(sure * MZ_SR), Math.floor((ham.length - b0) / adim));
+    if (n <= 0) return null;
+    const kan = []; for (let c = 0; c < ham.numberOfChannels; c++) kan.push(ham.getChannelData(c));
+    const cikis = new Int16Array(n), son = Math.min(n, Math.floor(MZ_SR * 0.3));
+    for (let i = 0; i < n; i++) {
+      const x0 = b0 + Math.floor(i * adim), x1 = Math.min(ham.length, Math.max(x0 + 1, b0 + Math.floor((i + 1) * adim)));
+      let t = 0, k = 0; for (let x = x0; x < x1; x++) { for (const d of kan) t += d[x]; k += kan.length; }
+      let v = k ? t / k : 0; if (i >= n - son) v *= (n - i) / son;           // sonda ani kesilme olmasın
+      cikis[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+    }
+    const bayt = new Uint8Array(cikis.buffer); let b64 = '';
+    for (let i = 0; i < bayt.length; i += 8192) b64 += String.fromCharCode.apply(null, bayt.subarray(i, i + 8192));
+    return btoa(b64);
+  }
+  let mzKaynak = null;
+  function mzCal(s) {
+    const m = MUZIK[s]; if (!m.buf) return;
+    try {
+      sesBag = sesBag || new AudioContext(); sesBag.resume();
+      if (mzKaynak) try { mzKaynak.stop(); } catch (e) {}
+      const k = sesBag.createBufferSource(), g = sesBag.createGain();
+      k.buffer = m.buf; g.gain.value = (m.j.vol === undefined ? 100 : m.j.vol) / 100;
+      k.connect(g); g.connect(sesBag.destination); k.start(); mzKaynak = k;
+    } catch (e) { hataYaz('muzik', e); }
+  }
+  let mzSon = 0;
+  function golMuzik(takim) {                              // gol yazısı her karede çizilir: yalnızca ilk karede tetikle
+    const simdi = Date.now(), yeni = simdi - mzSon > 2000; mzSon = simdi;
+    if (!yeni || !mzAktif || (!MUZIK.att.buf && !MUZIK.yed.buf)) return;
+    const ben = benimTakim(); if (ben !== 'red' && ben !== 'blue') return;     // izleyiciysek ya da takım bulunamadıysa çalma
+    mzCal(ben === takim ? 'att' : 'yed');
+  }
+  mzYukle('att'); mzYukle('yed');
 
   // Client > Gol sekmesi
   function golAyarlari() {
@@ -1897,6 +1977,56 @@
       bas('Sesler'),
       sesSatiri('Gol sesi', GOL_SES, () => golSecim, v => { golSecim = v; kaydet('kic-gol-ses', v); }, golDinle),
       kaydirici('Gol sesi', () => golVol, v => { golVol = v; kaydet('kic-gol-vol', v); }, 150));
+    // gol müziği: dosya seç, nereden kaç saniye alınacağı, ses
+    const mzSatiri = (slot, baslik) => {
+      const m = MUZIK[slot], k = document.createElement('div'); k.style.cssText = 'margin:6px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.2)';
+      const ust = kutu(), ad = document.createElement('span'); ad.style.cssText = 'font-weight:bold;min-width:110px'; ad.textContent = baslik;
+      const durum = document.createElement('span'); durum.style.cssText = 'flex:1;font-size:12px;opacity:.85;min-width:80px';
+      const dosya = document.createElement('input'); dosya.type = 'file'; dosya.accept = 'audio/*,.mp3,.wav,.ogg,.m4a'; dosya.style.display = 'none';
+      const sec = dugme('Dosya seç', 'padding:4px 10px'), dinle = dugme('▶', 'padding:4px 10px'), sil = dugme('Sil', 'padding:4px 10px');
+      ust.append(ad, durum, sec, dinle, sil, dosya);
+      const alan = (y, v, mx) => { const w = document.createElement('label'); w.style.cssText = 'display:flex;align-items:center;gap:6px'; w.append(y);
+        const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.max = mx; i.step = 0.5; i.value = v; i.style.cssText = 'width:64px;background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff4;border-radius:3px;padding:3px;font:inherit'; w.appendChild(i); return [w, i]; };
+      const [wb, ib] = alan('Başlangıç (sn)', m.j ? m.j.bas : 0, 600), [ws, is] = alan('Süre (sn)', m.j ? m.j.sure : 6, MZ_MAX);
+      const ayr = kutu(); ayr.append(wb, ws);
+      const yaz = (t) => { durum.textContent = t; };
+      const goster = () => yaz(m.buf ? (m.j.ad || 'ses') + ' • ' + (m.buf.length / m.buf.sampleRate).toFixed(1) + ' sn' : 'Seçilmedi');
+      let ham = null;
+      const uygula = () => {
+        if (!ham) { yaz('Kırpmak için dosyayı yeniden seç'); return; }
+        const b = parseFloat(ib.value) || 0, sr = parseFloat(is.value) || 6;
+        const b64 = mzKirp(ham, b, sr); if (!b64) { yaz('Başlangıç dosyanın dışında'); return; }
+        const j = { sr: MZ_SR, b64, bas: b, sure: Math.min(MZ_MAX, sr), vol: m.j ? m.j.vol : 100, ad: (m.j && m.j.ad) || '' };
+        const eskiJ = m.j; m.j = j; if (!mzKaydet(slot)) { m.j = eskiJ; yaz('Kaydedilemedi (yer yok)'); return; }
+        m.buf = mzTampon(j); goster(); mzCal(slot);
+      };
+      sec.onclick = () => dosya.click();
+      dosya.onchange = async () => {
+        const f = dosya.files && dosya.files[0]; if (!f) return;
+        yaz('Yükleniyor...');
+        try {
+          ham = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await f.arrayBuffer());
+          if (!m.j) m.j = { vol: 100 }; m.j.ad = f.name.slice(0, 40); uygula();
+        } catch (e) { ham = null; yaz('Dosya çözülemedi'); hataYaz('muzik', e); }
+        dosya.value = '';
+      };
+      ib.onchange = is.onchange = uygula;
+      ib.onkeydown = is.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.target.blur(); } };
+      dinle.onclick = () => mzCal(slot);
+      sil.onclick = () => { try { localStorage.removeItem(mzAnahtar(slot)); } catch (e) {} m.buf = null; m.j = null; ham = null; goster(); };
+      const vol = kaydirici('Ses', () => (m.j && m.j.vol !== undefined ? m.j.vol : 100), v => { if (m.j) { m.j.vol = v; mzKaydet(slot); } }, 150);
+      k.append(ust, ayr, vol); goster(); return k;
+    };
+    const mzKap = document.createElement('div'), mzGovde = document.createElement('div');
+    const mzBas = dugme('', 'width:100%;text-align:left;margin-top:14px;font-weight:bold');
+    const mzTop = dugme('', 'padding:4px 12px;margin:6px 2px');
+    let mzAcik = false;
+    const mzYaz = () => { mzBas.textContent = (mzAcik ? '▾ ' : '▸ ') + 'Gol müziği'; mzGovde.style.display = mzAcik ? 'block' : 'none'; mzTop.textContent = mzAktif ? 'Aktif (Haxball gol sesi kapalı)' : 'Pasif (Haxball gol sesi çalar)'; mzTop.style.borderColor = mzAktif ? '#fff' : 'transparent'; };
+    mzBas.onclick = () => { mzAcik = !mzAcik; mzYaz(); };
+    mzTop.onclick = () => { mzAktif = !mzAktif; kaydet('kic-gm-aktif', mzAktif ? '1' : '0'); mzYaz(); };
+    mzGovde.append(mzTop, mzSatiri('att', 'Gol atınca'), mzSatiri('yed', 'Gol yiyince'));
+    mzKap.append(mzBas, mzGovde); mzYaz();
+    kap.append(mzKap);
     onizle();
     return kap;
   }
@@ -2080,7 +2210,6 @@
     bolum.input.appendChild(sohbetKisayollari());
     bolum.genel.appendChild(dizilimAyari());
     bolum.genel.appendChild(klasorAyari());
-    bolum.genel.appendChild(dilSatiri());
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(cizgiAyari());
@@ -2192,7 +2321,7 @@
       Object.assign(k.style, { position: 'fixed', top: '8px', left: '50%', transform: 'translateX(-50%)', margin: '0', width: en + 'px', boxSizing: 'border-box' });
     }
     const ust = Math.round(k.getBoundingClientRect().bottom) + 8;
-    Object.assign(p.style, { top: ust + 'px', transform: 'translateX(-50%)', maxHeight: Math.max(160, window.innerHeight - ust - 8) + 'px', overflowY: 'auto', boxSizing: 'border-box' });
+    Object.assign(p.style, { top: ust + 'px', transform: 'translateX(-50%)', maxHeight: Math.max(160, window.innerHeight - ust - 8) + 'px', overflowY: '', boxSizing: 'border-box' });
   }
   setInterval(() => { try { nickYerlestir(); } catch (e) { hataYaz('nick', e); } }, 200);
   // Ayar pencerelerinde bir yere tıklayınca sol üst menü kapanmasın
