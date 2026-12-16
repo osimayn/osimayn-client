@@ -1,4 +1,6 @@
 // Kanım Iced Client - rec istatistikleri (rec dosyasını okuyup tabloyu çizer)
+const KT = s => (window.__kicT ? window.__kicT(s) : s);                                    // Türkçe / English
+const KS = n => (n !== 1 && window.__kicDil && window.__kicDil.al() === 'en' ? 's' : '');     // çoğul eki (sadece İngilizce)
 /*
 node-haxball 2.3.1
 
@@ -95,7 +97,22 @@ async function analiz(API, veri, ara = bekle, ilerleme = null) {
     try { let j = API.Utils.exportStadium(sb.state.stadium); if (typeof j === 'string') j = JSON.parse(j); const bg = j.bg || {}; w = bg.width || j.width || 0; h = bg.height || j.height || 0; } catch (e) {}
     const kaleler = (sb.state.stadium.goals || []).map(k => ({ x0: k.p0.x, y0: k.p0.y, x1: k.p1.x, y1: k.p1.y, takim: k.team && k.team.id !== undefined ? k.team.id : k.team }));
     if (!(w > 0 && h > 0)) for (const k of kaleler) { w = Math.max(w, Math.abs(k.x0), Math.abs(k.x1)); h = Math.max(h, Math.abs(k.y0), Math.abs(k.y1)) * 1.6; }
-    return { w: w || 400, h: h || 200, kaleler };
+    // gerçek harita: arka plan rengi, çizgiler (kenarlıklar, kale direkleri) — haritalarda aynen çizilir
+    let stad = null;
+    try {
+      let j = API.Utils.exportStadium(sb.state.stadium); if (typeof j === 'string') j = JSON.parse(j);
+      const bg = j.bg || {}, vs = j.vertexes || [];
+      const segler = [];
+      for (const s of (j.segments || [])) {
+        if (s.vis === false) continue;
+        const a = vs[s.v0], b = vs[s.v1]; if (!a || !b) continue;
+        segler.push([a.x, a.y, b.x, b.y, s.curve || s.curveF || 0, s.color === undefined ? '000000' : s.color]);
+      }
+      const diskler = [];
+      for (const d of (j.discs || [])) { if (d.invMass === undefined || d.invMass > 0) continue; if (d.color === 'transparent') continue; diskler.push([d.pos ? d.pos[0] : 0, d.pos ? d.pos[1] : 0, d.radius === undefined ? 10 : d.radius, d.color === undefined ? 'FFFFFF' : d.color]); }
+      if (segler.length < 1500) stad = { bg: { type: bg.type || 'none', color: bg.color === undefined ? '718C5A' : bg.color, kor: bg.kickOffRadius || 0, koseR: bg.cornerRadius || 0, w: bg.width || 0, h: bg.height || 0 }, segler, diskler };
+    } catch (e) {}
+    return { w: w || 400, h: h || 200, kaleler, stad };
   }
   function macBitir() {
     if (!mac) return;
@@ -245,16 +262,16 @@ function panelKur(hesapla) {
     const bx = 90, bw = GEN - 180, k1 = bw * m.topla[0] / 100;
     c.fillStyle = RENK[0]; yuvarla(bx, 74, Math.max(k1, 4), 9, 4.5); c.fill(); c.fillStyle = RENK[1]; yuvarla(bx + k1 + 2, 74, Math.max(bw - k1 - 2, 4), 9, 4.5); c.fill();
     yaz(m.topla[0] + '%', bx - 10, 79, RENK[0], 15, 'right', 800); yaz(m.topla[1] + '%', bx + bw + 10, 79, RENK[1], 15, 'left', 800);
-    yaz('Topla oynama', orta, 96, '#8d9ca5', 11, 'center');
+    yaz(KT('Topla oynama'), orta, 96, '#8d9ca5', 11, 'center');
     // goller: Red'inkiler solda, Blue'nunkiler sağda, ortada dakika
     let y = golY + 12;
-    if (!m.goller.length) yaz('Gol yok', orta, y, '#8d9ca5', 13, 'center');
+    if (!m.goller.length) yaz(KT('Gol yok'), orta, y, '#8d9ca5', 13, 'center');
     for (const g of m.goller) {
       const kirmizi = g.takim === 1;
       c.fillStyle = 'rgba(255,255,255,.07)'; yuvarla(orta - 24, y - 11, 48, 22, 11); c.fill();
       yaz(sure(g.sure), orta, y, '#c3cfd5', 13, 'center', 700);
       c.fillStyle = RENK[g.takim - 1]; c.beginPath(); c.arc(orta + (kirmizi ? -36 : 36), y, 5, 0, 7); c.fill();
-      yaz(g.golcu + (g.kk ? ' (kk)' : g.asist ? ` (${g.asist})` : ''), orta + (kirmizi ? -50 : 50), y, '#e8eef1', 14, kirmizi ? 'right' : 'left', 600, orta - 66);
+      yaz(g.golcu + (g.kk ? KT(' (kk)') : g.asist ? ` (${g.asist})` : ''), orta + (kirmizi ? -50 : 50), y, '#e8eef1', 14, kirmizi ? 'right' : 'left', 600, orta - 66);
       y += 24;
     }
     // takım özeti: solda Red, sağda Blue
@@ -262,14 +279,14 @@ function panelKur(hesapla) {
     const TR = tp(1), TB = tp(2);
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(orta - 150, ozetY + 2, 300, 1);
     yaz('STATS', orta, ozetY + 17, '#8d9ca5', 12, 'center', 800);
-    [['Kick', 0], ['Pas', 1], ['Shots on goal', 2]].forEach(([ad, q], n) => {
+    [['Kick', 0], [KT('Pas'), 1], ['Shots on goal', 2]].forEach(([ad, q], n) => {
       const yy = ozetY + 46 + n * 33, a = TR[q], b = TB[q], top = a + b || 1;
       yaz(a, orta - 150, yy, RENK[0], 17, 'right', 800); yaz(b, orta + 150, yy, RENK[1], 17, 'left', 800);
       yaz(ad, orta, yy - 8, '#b9c6cd', 12, 'center', 700);
       c.fillStyle = 'rgba(255,255,255,.08)'; yuvarla(orta - 120, yy + 3, 240, 5, 2.5); c.fill();
       if (a + b) { const wa = 240 * a / top; c.fillStyle = RENK[0]; yuvarla(orta - 120, yy + 3, Math.max(wa, 2), 5, 2.5); c.fill(); c.fillStyle = RENK[1]; yuvarla(orta - 120 + wa + 1, yy + 3, Math.max(240 - wa - 1, 2), 5, 2.5); c.fill(); }
     });
-    const SUTUN = [['Kick', 178], ['Pas', 220], ['Şut', 262], ['İsabet', 308], ['Kurt.', 354]];
+    const SUTUN = [['Kick', 178], [KT('Pas'), 220], [KT('Şut'), 262], [KT('İsabet'), 308], [KT('Kurt.'), 354]];
     const AL = o => [o.kick, o.pas, o.sut, o.isabet, o.kurtaris];
     const tw = (GEN - 36) / 2;
     T.forEach((liste, i) => {
@@ -297,18 +314,59 @@ function panelKur(hesapla) {
       }
       y = tabloY + 30 + enCok * 26 + 17;
       c.fillStyle = '#2b353b'; c.fillRect(x0 + 8, y - 17, tw - 16, 1);
-      yaz('Toplam', x0 + 10, y, RENK[i], 14, 'left', 800);
+      yaz(KT('Toplam'), x0 + 10, y, RENK[i], 14, 'left', 800);
       liste.reduce((a, o) => AL(o).map((v, j) => a[j] + v), [0, 0, 0, 0, 0]).forEach((v, j) => yaz(v, x0 + SUTUN[j][1], y, RENK[i], 14, 'center', 800));
     });
     y = boy - 48;
     const a = m.macinAdami;
-    if (a) yaz(`⭐ Maçın adamı: ${a.ad}  (${a.gol} gol, ${a.asist} asist)`, orta, y, '#ffd45e', 15, 'center', 700, GEN - 30);
-    yaz(`En uzun pas serisi:  Red ${m.seri[0]}  •  Blue ${m.seri[1]}`, orta, y + 26, '#8d9ca5', 12, 'center');
+    if (a) yaz(`${KT('⭐ Maçın adamı: ')}${a.ad}  (${a.gol} ${KT('gol')}${KS(a.gol)}, ${a.asist} ${KT('asist')}${KS(a.asist)})`, orta, y, '#ffd45e', 15, 'center', 700, GEN - 30);
+    yaz(`${KT('En uzun pas serisi: ')} Red ${m.seri[0]}  •  Blue ${m.seri[1]}`, orta, y + 26, '#8d9ca5', 12, 'center');
     sagCiz(m);
     for (const b of oklar) b.style.display = maclar.length > 1 ? '' : 'none';
-    sayac.textContent = maclar.length > 1 ? `Maç ${no + 1}/${maclar.length}` : '';
+    sayac.textContent = maclar.length > 1 ? `${KT('Maç ')}${no + 1}/${maclar.length}` : '';
   }
   // ---- sağ bölüm ----
+  // haritanın kendi rengi ve çizgileriyle sahayı çizer (Haxball'daki gibi); olmazsa false döner
+  const renkCoz = (r, yedek) => {
+    if (r === undefined || r === null) return yedek;
+    if (Array.isArray(r)) return `rgb(${r[0] | 0},${r[1] | 0},${r[2] | 0})`;
+    if (typeof r !== 'string') return yedek;
+    if (r === 'transparent') return null;
+    return /^[0-9a-f]{3,8}$/i.test(r) ? '#' + r : yedek;
+  };
+  function stadCiz(c, s, X, Y, px, py, pw, ph) {
+    try {
+      const st = s.stad, bg = st.bg, olcek = pw / (2 * s.w);
+      c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip();
+      c.fillStyle = renkCoz(bg.color, '#718c5a') || '#718c5a'; c.fillRect(px, py, pw, ph);
+      if (bg.type === 'grass' || bg.type === 'hockey') {
+        c.strokeStyle = 'rgba(199,230,190,.85)'; c.lineWidth = 1.6;
+        const kw = bg.w || s.w, kh = bg.h || s.h;
+        c.strokeRect(X(-kw), Y(-kh), X(kw) - X(-kw), Y(kh) - Y(-kh));
+        c.beginPath(); c.moveTo(X(0), Y(-kh)); c.lineTo(X(0), Y(kh)); c.stroke();
+        c.beginPath(); c.arc(X(0), Y(0), (bg.kor || 75) * olcek, 0, 7); c.stroke();
+      }
+      c.lineCap = 'round'; c.lineWidth = Math.max(1.4, 3 * olcek);
+      for (const [x0, y0, x1, y1, egri, renk] of st.segler) {
+        const rk = renkCoz(renk, '#000'); if (!rk) continue;
+        c.strokeStyle = rk; c.beginPath(); c.moveTo(X(x0), Y(y0));
+        if (egri && Math.abs(egri) > 1) {                         // eğri çizgi: Haxball'daki yay (derece cinsinden açı)
+          const a = egri * Math.PI / 180, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ta = Math.tan(a / 2);
+          const cx = (x0 + x1) / 2 - dy / (2 * ta), cy = (y0 + y1) / 2 + dx / (2 * ta), r = d / (2 * Math.abs(Math.sin(a / 2)));
+          const a0 = Math.atan2(y0 - cy, x0 - cx); let a1 = Math.atan2(y1 - cy, x1 - cx);
+          const ac = a > 0 ? 1 : -1; let da = (a1 - a0) * ac; while (da < 0) da += 2 * Math.PI; while (da > 2 * Math.PI) da -= 2 * Math.PI;
+          const n = Math.max(6, Math.ceil(da / .12));
+          for (let i = 1; i <= n; i++) { const t = a0 + ac * da * i / n; c.lineTo(X(cx + r * Math.cos(t)), Y(cy + r * Math.sin(t))); }
+        } else c.lineTo(X(x1), Y(y1));
+        c.stroke();
+      }
+      for (const [x, y, r, renk] of st.diskler) { const rk = renkCoz(renk, '#fff'); if (!rk) continue; c.fillStyle = rk; c.beginPath(); c.arc(X(x), Y(y), Math.max(2, r * olcek), 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(px, py, pw, ph);       // üstüne çizilen izler okunsun diye hafif karartma
+      c.lineWidth = 4; for (const g of s.kaleler) { c.strokeStyle = RENK[(g.takim === 2 ? 1 : 0)]; c.beginPath(); c.moveTo(X(g.x0), Y(g.y0)); c.lineTo(X(g.x1), Y(g.y1)); c.stroke(); }
+      c.restore();
+      return true;
+    } catch (e) { try { c.restore(); } catch (x) {} return false; }
+  }
   function sahaHazirla(t, m, baslik) {
     const w = SAG, h = Math.round(Math.min(250, Math.max(130, w * m.sinir.h / m.sinir.w))) + 30, k = 2;
     t.width = w * k; t.height = h * k; t.style.width = w + 'px'; t.style.height = h + 'px';
@@ -317,11 +375,13 @@ function panelKur(hesapla) {
     c.font = '700 13px "Open Sans",Arial,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#e8eef1'; c.fillText(baslik, 10, 15);
     const px = 8, py = 30, pw = w - 16, ph = h - py - 8;
     const X = x => px + (x / m.sinir.w + 1) / 2 * pw, Y = y => py + (y / m.sinir.h + 1) / 2 * ph;
-    c.fillStyle = '#1b2a22'; c.fillRect(px, py, pw, ph);
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.strokeRect(px, py, pw, ph);
-    c.beginPath(); c.moveTo(px + pw / 2, py); c.lineTo(px + pw / 2, py + ph); c.stroke();
-    c.beginPath(); c.arc(px + pw / 2, py + ph / 2, Math.min(pw, ph) * .17, 0, 7); c.stroke();
-    c.lineWidth = 4; for (const g of m.sinir.kaleler) { c.strokeStyle = RENK[(g.takim === 2 ? 1 : 0)]; c.beginPath(); c.moveTo(X(g.x0), Y(g.y0)); c.lineTo(X(g.x1), Y(g.y1)); c.stroke(); }
+    if (!m.sinir.stad || !stadCiz(c, m.sinir, X, Y, px, py, pw, ph)) {
+      c.fillStyle = '#1b2a22'; c.fillRect(px, py, pw, ph);
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.strokeRect(px, py, pw, ph);
+      c.beginPath(); c.moveTo(px + pw / 2, py); c.lineTo(px + pw / 2, py + ph); c.stroke();
+      c.beginPath(); c.arc(px + pw / 2, py + ph / 2, Math.min(pw, ph) * .17, 0, 7); c.stroke();
+      c.lineWidth = 4; for (const g of m.sinir.kaleler) { c.strokeStyle = RENK[(g.takim === 2 ? 1 : 0)]; c.beginPath(); c.moveTo(X(g.x0), Y(g.y0)); c.lineTo(X(g.x1), Y(g.y1)); c.stroke(); }
+    }
     return { c, X, Y, px, py, pw, ph };
   }
   function sagCiz(m) {
@@ -330,7 +390,7 @@ function panelKur(hesapla) {
     const o = m.oyuncular[secili]; if (!o || !sagVar()) return;
     const renk = RENK[o.takim - 1];
     // ısı haritası: küçük ızgara pürüzsüz büyütülür
-    const A = sahaHazirla(isiTuval, m, 'Isı haritası  •  ' + o.ad);
+    const A = sahaHazirla(isiTuval, m, KT('Isı haritası  •  ') + o.ad);
     // gidilen yol: soluk kırmızı çizgi, aynı yerden tekrar geçildikçe üst üste binip koyulaşır
     const yol = o.yol, ac = A.c;
     ac.save(); ac.beginPath(); ac.rect(A.px, A.py, A.pw, A.ph); ac.clip();
@@ -344,7 +404,7 @@ function panelKur(hesapla) {
     ac.restore();
     // kick / pas / şut
     const isabetli = o.sutlar.filter(q => q[4]);
-    const B = sahaHazirla(modTuval, m, { kick: `Kick yerleri  •  ${o.kicks.length}`, pas: `Paslar  •  ${o.paslar.length}`, sut: `Şutlar  •  ${o.sutlar.length}`, isabet: `İsabetli şutlar  •  ${isabetli.length}`, kurt: `Kurtarışlar  •  ${o.kurtlar.length}` }[mod] + '  •  ' + o.ad);
+    const B = sahaHazirla(modTuval, m, { kick: `${KT('Kick yerleri  •  ')}${o.kicks.length}`, pas: `${KT('Paslar  •  ')}${o.paslar.length}`, sut: `${KT('Şutlar  •  ')}${o.sutlar.length}`, isabet: `${KT('İsabetli şutlar  •  ')}${isabetli.length}`, kurt: `${KT('Kurtarışlar  •  ')}${o.kurtlar.length}` }[mod] + '  •  ' + o.ad);
     const c = B.c;
     if (mod === 'kick' || mod === 'kurt') { c.fillStyle = mod === 'kurt' ? '#5bd98a' : renk + 'cc'; for (const [x, y] of (mod === 'kurt' ? o.kurtlar : o.kicks)) { c.beginPath(); c.arc(B.X(x), B.Y(y), 3, 0, 7); c.fill(); } }
     else if (mod === 'pas') {
@@ -363,7 +423,7 @@ function panelKur(hesapla) {
         c.beginPath(); c.moveTo(B.X(x0), B.Y(y0)); c.lineTo(B.X(x1), B.Y(y1)); c.stroke();
         c.beginPath(); c.arc(B.X(x0), B.Y(y0), 2.6, 0, 7); c.fill();
       }
-      c.font = '600 11px "Open Sans",Arial,sans-serif'; c.textAlign = 'right'; let lx = SAG - 8; for (const [yz, rk] of [['dışarı', '#ff7a6b'], ['isabetli', '#5bd98a'], ['gol', '#ffd45e']]) { const t = '● ' + yz; c.fillStyle = rk; c.fillText(t, lx, 15); lx -= c.measureText(t).width + 12; }
+      c.font = '600 11px "Open Sans",Arial,sans-serif'; c.textAlign = 'right'; let lx = SAG - 8; for (const [yz, rk] of [[KT('dışarı'), '#ff7a6b'], [KT('isabetli'), '#5bd98a'], [KT('gol'), '#ffd45e']]) { const t = '● ' + yz; c.fillStyle = rk; c.fillText(t, lx, 15); lx -= c.measureText(t).width + 12; }
     }
   }
   const goster = () => { if (maclar.length) ciz(maclar[no]); };
@@ -383,12 +443,12 @@ function panelKur(hesapla) {
     sayac = document.createElement('span');
     oklar = [dugme('◀', () => gec(-1)), dugme('▶', () => gec(1))];
     for (const b of oklar) b.style.display = 'none';
-    const kopyala = dugme('Kopyala', async () => {
+    const kopyala = dugme(KT('Kopyala'), async () => {
       if (!maclar.length) return;
-      try { const oldu = await window.__kicIpc.resimKopyala(tuval.toDataURL('image/png')); kopyala.textContent = oldu ? '✔ Kopyalandı' : 'Kopyalanamadı'; } catch (e) { kopyala.textContent = 'Kopyalanamadı'; }
-      setTimeout(() => { kopyala.textContent = 'Kopyala'; }, 1500);
+      try { const oldu = await window.__kicIpc.resimKopyala(tuval.toDataURL('image/png')); kopyala.textContent = oldu ? KT('✔ Kopyalandı') : KT('Kopyalanamadı'); } catch (e) { kopyala.textContent = KT('Kopyalanamadı'); }
+      setTimeout(() => { kopyala.textContent = KT('Kopyala'); }, 1500);
     });
-    ust.append(bas, durum, oklar[0], sayac, oklar[1], kopyala, dugme('Kapat', kapat));
+    ust.append(bas, durum, oklar[0], sayac, oklar[1], kopyala, dugme(KT('Kapat'), kapat));
     const govde = document.createElement('div'); govde.style.cssText = 'overflow:auto;min-height:60px';
     tuval = document.createElement('canvas'); tuval.style.display = 'block';
     tuval.onmousemove = e => { const q = tuval.getBoundingClientRect(), x = (e.clientX - q.left) / sonOlcek, y = (e.clientY - q.top) / sonOlcek; tuval.style.cursor = basliklar.some(b => Math.abs(x - b.x) < 21 && y > b.y0 && y < b.y1) || satirlar.some(a => x >= a.x0 && x <= a.x0 + a.w && y > a.y0 && y < a.y1) ? 'pointer' : ''; };
@@ -417,7 +477,7 @@ function panelKur(hesapla) {
     if (!leave) { if (stats) stats.style.display = 'none'; kapat(); return; }
     if (!stats) {
       stats = dugme('Stats', () => (acik() ? kapat() : ac()));
-      if (yukleniyor) stats.textContent = 'Yükleniyor';
+      if (yukleniyor) stats.textContent = KT('Yükleniyor');
       stats.id = 'kic-stats-dugme';
       stats.onmouseenter = () => { stats.style.filter = 'brightness(1.3)'; };
       stats.onmouseleave = () => { stats.style.filter = ''; };
@@ -428,7 +488,7 @@ function panelKur(hesapla) {
       left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', top: (r.top - r.height - 9) + 'px',
       font: g.font, color: g.color, background: g.backgroundColor, border: g.border, borderRadius: g.borderRadius });
   }
-  const yuzde = o => { if (stats) stats.textContent = 'Yükleniyor %' + Math.min(99, Math.floor(o * 100)); };
+  const yuzde = o => { if (stats) stats.textContent = KT('Yükleniyor %' + Math.min(99, Math.floor(o * 100))); };
   async function yukle(dosya) {
     if (!dosya || !/\.hbr2$/i.test(dosya.name || '')) return;
     const anahtar = dosya.name + dosya.size;
@@ -436,17 +496,17 @@ function panelKur(hesapla) {
     sonDosya = anahtar; sonT = Date.now();
     const benim = ++sira;
     try {
-      kur(); kapat(); var_ = true; maclar = []; no = 0; tuval.width = tuval.height = 0; tuval.style.width = '0'; sayac.textContent = ''; for (const b of oklar) b.style.display = 'none'; durum.textContent = 'İstatistikler yükleniyor…';
+      kur(); kapat(); var_ = true; maclar = []; no = 0; tuval.width = tuval.height = 0; tuval.style.width = '0'; sayac.textContent = ''; for (const b of oklar) b.style.display = 'none'; durum.textContent = KT('İstatistikler yükleniyor…');
       const veri = new Uint8Array(await dosya.arrayBuffer());
       yukleniyor = true; yuzde(0);
       const sonuc = await hesapla(veri, o => { if (benim === sira) yuzde(o); });
       if (benim !== sira) return;                                        // bu arada başka rec yüklendi
       maclar = sonuc; no = 0; yukleniyor = false; if (stats) stats.textContent = 'Stats';
-      durum.textContent = maclar.length ? '' : 'Bu recte maç bulunamadı';
+      durum.textContent = maclar.length ? '' : KT('Bu recte maç bulunamadı');
       if (acik()) goster();
     } catch (e) {
       console.error('[Iced Client] istatistik:', e);
-      if (benim === sira && durum) { yukleniyor = false; durum.textContent = 'Bu rec okunamadı'; if (stats) stats.textContent = 'Stats'; }
+      if (benim === sira && durum) { yukleniyor = false; durum.textContent = KT('Bu rec okunamadı'); if (stats) stats.textContent = 'Stats'; }
     }
   }
   // Rec dosyası nasıl seçilirse seçilsin yakalanır

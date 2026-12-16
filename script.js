@@ -14,6 +14,98 @@
 (function () {
   'use strict';
 
+  // ---------- Dil (Türkçe / English) ----------
+  // Yazılar Türkçe yazıldığı için İngilizce seçilince sözlükten çevrilir (sayfadaki client yazıları + T() ile çağıranlar)
+  const KIC_DIL_API = (() => {
+    const EN = {"Durduruldu": "Stopped", "Önce listeden bir odaya tıkla": "First click a room in the list", "Döküm kopyalandı": "Dump copied", "Kopyalanamadı": "Could not copy", "● Rec başladı (bitirmek için R)": "● Rec started (press R to stop)", "■ Rec bitti": "■ Rec stopped", "Rec butonu bulunamadı": "Rec button not found", "Avatarlar gizlendi": "Avatars hidden", "Avatarlar açıldı": "Avatars shown", "Tuşu değiştir": "Change key", "Bir tuşa bas… (Esc: vazgeç)": "Press a key… (Esc: cancel)", "Avatarları gizle": "Hide avatars", "Hep şu takımda gör": "Always view as team", "Kapalı": "Off", "Klip için oyun alanı bulunamadı": "Game area not found for clip", "Bu client video kaydını desteklemiyor": "This client does not support video recording", "Klip kaydı başlatılamadı": "Could not start clip recording", "Klip boş kaldı": "Clip came out empty", "Klip kaydedildi": "Clip saved", "Gole git (5 sn öncesi)": "Go to goal (5 s before)", "Oto Giriş": "Auto Join", "Eşik": "Threshold", "Aralık (sn)": "Interval (s)", "Odaya otomatik katıl": "Auto-join room", "Durdur": "Stop", "Bir odaya tıkla": "Click a room", "Oda kodunu yaz (ya da linki yapıştır)": "Enter room code (or paste link)", "Linke gir": "Join link", "Varsayılan": "Default", "Koyu": "Dark", "Kırmızı": "Red", "Yeşil": "Green", "Mavi": "Blue", "Mor": "Purple", "Turuncu": "Orange", "Pembe": "Pink", "Sarı": "Yellow", "Turkuaz": "Teal", "Saf Siyah": "Pure Black", "Kömür": "Charcoal", "Gece": "Night", "Obsidyen": "Obsidian", "Gece Mavisi": "Midnight Blue", "Okyanus": "Ocean", "Zümrüt": "Emerald", "Orman": "Forest", "Şarap": "Wine", "Kızıl": "Crimson", "Bakır": "Copper", "Mor Gece": "Purple Night", "Gül": "Rose", "Koyu temalar": "Dark themes", "Özel zoom": "Custom zoom", "Klip kalitesi": "Clip quality", "Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).": "Clips taken with the clip key are recorded at this quality. Higher quality uses more CPU. Recording cannot exceed the game's frame rate (if the game draws 75 fps, choosing 120 makes no difference).", "İndirme klasörleri": "Download folders", "Klasör seçimi bu ortamda kullanılamıyor.": "Folder selection is not available in this environment.", "Değiştir": "Change", "Sıfırla": "Reset", "Rec klasörü": "Rec folder", "Klip klasörü": "Clip folder", "Makro": "Macro", "Bir tuşa bas…": "Press a key…", "Tetik tuşu (basılı tut)": "Trigger key (hold)", "Tuş seç": "Pick key", "Basılacak tuş": "Key to press", "✔ Kaydedildi": "✔ Saved", "Hız (saniyede basış)": "Speed (presses per second)", "Makroyu kapat": "Turn off macro", "Sohbet kısayolları": "Chat shortcuts", "Odadayken tuşa basınca mesaj otomatik gönderilir (sohbete yazarken çalışmaz).": "In a room, pressing the key sends the message automatically (does not work while typing in chat).", "+ Kısayol ekle": "+ Add shortcut", "Mesaj (örn. gg)": "Message (e.g. gg)", "Sil": "Delete", "✖ Rec kaydedilemedi": "✖ Could not save rec", "✔ Otomatik kaydedildi": "✔ Auto-saved", "Saha çizgisi kalınlığı": "Pitch line thickness", "Klasik": "Classic", "Modern": "Modern", "Neon": "Neon", "Çerçeveli": "Framed", "Afiş": "Banner", "Minimal": "Minimal", "Haxball (normal)": "Haxball (default)", "Maçkolik gol": "Maçkolik goal", "Stadyum borusu": "Stadium horn", "Tribün tezahürü": "Crowd chant", "Gol zili": "Goal bell", "Fanfar": "Fanfare", "Dinle": "Play", "Gol yazısı (Red Scores!)": "Goal text (Red Scores!)", "Dil": "Language", "Orijinal": "Original", "Türkçe": "Turkish", "Renk": "Color", "Takım rengi": "Team color", "Tema rengi": "Theme color", "Boyut": "Size", "Sesler": "Sounds", "Gol sesi": "Goal sound", "Kadife": "Velvet", "Futbol vuruşu": "Football kick", "Davul vuruşu": "Drum kick", "Tok vuruş": "Thud kick", "Bas vuruşu": "Bass kick", "Vuruş sesi": "Kick sound", "Vuruş sesi bulunamadı": "Kick sound not found", "Oto rec alınmayacak map adları (virgülle)": "Map names to skip auto rec (comma separated)", "Genel": "General", "Gol": "Goal", "Tema": "Theme", "Show empty filtresini hep kapalı tut": "Always keep the Show empty filter off", "Show locked filtresini hep kapalı tut": "Always keep the Show locked filter off", "Show full filtresini hep kapalı tut": "Always keep the Show full filter off", "Maç başına otomatik rec (\"Oto Rec\" klasörüne kaydedilir)": "Automatic rec per match (saved to the \"Oto Rec\" folder)", "Rec (kayıt) tuşu": "Rec (record) key", "Klip tuşu": "Clip key", "Otomatik güncelleme": "Automatic updates", "Önce odaya tıkla": "Click a room first", "★ Favoriden çıkar": "★ Remove from favorites", "★ Favori ekle": "★ Add to favorites", "Tüm odalar": "All rooms", "dizilim, diziliş, formation, lineup, penaltı, penalty": "formation, lineup, penalty", "Düz şerit": "Plain stripe", "V yaka (chevron)": "V-neck (chevron)", "Göğüs bandı": "Chest band", "Çapraz kuşak": "Diagonal sash", "İnce çizgili": "Thin stripes", "Yatay çizgili": "Horizontal stripes", "Blok desen": "Block pattern", "Yıldırım": "Lightning", "Çift çapraz": "Double diagonal", "Üçgen": "Triangle", "Fotoğraf kaydedilemedi (yer doldu). Birkaç fotoğrafı silip tekrar dene.": "Could not save photo (storage full). Delete a few photos and try again.", "🔥 Ateş": "🔥 Fire", "💠 Neon iz": "💠 Neon trail", "🌈 Gökkuşağı": "🌈 Rainbow", "⚡ Elektrik": "⚡ Electric", "🌈 Gökkuşağı iz": "🌈 Rainbow trail", "✨ Yıldız tozu": "✨ Stardust", "💨 Duman": "💨 Smoke", "🚀 Roket": "🚀 Rocket", "🖼️ Kendi resmim": "🖼️ My own image", "☄️ Alev topu": "☄️ Fireball", "🔵 Mavi alev": "🔵 Blue flame", "🧊 Buz topu": "🧊 Ice ball", "🔮 Plazma": "🔮 Plasma", "☣️ Zehir": "☣️ Poison", "🕳️ Kara delik": "🕳️ Black hole", "🔥 Turuncu": "🔥 Orange", "❤️ Kırmızı": "❤️ Red", "💙 Mavi": "💙 Blue", "💚 Yeşil": "💚 Green", "💜 Mor": "💜 Purple", "🩷 Pembe": "🩷 Pink", "⭐ Altın": "⭐ Gold", "🤍 Beyaz": "🤍 White", "🖤 Kara alev": "🖤 Black flame", "Düz renk": "Solid color", "Bulunamadı": "Not found", "Maç ya da replay oynarken sahadaki oyuncular burada görünür": "Players on the pitch show up here during a match or replay", "Fotoğraf seç": "Choose photo", "Maç başlayınca takımlar tespit edilir": "Teams are detected when the match starts", "Henüz forma yok, yukarıdan ekle": "No kits yet, add one above", "Ana renk": "Main color", "İkinci renk": "Second color", "Üçüncü renk": "Third color", "Dördüncü renk": "Fourth color", "Beşinci renk": "Fifth color", "Forma rengi": "Kit color", "Kırmızı takım forması önizleniyor": "Previewing red team kit", "Mavi takım forması önizleniyor": "Previewing blue team kit", "💾 Kaydet": "💾 Save", "Top resmini değiştir": "Change ball image", "Topa resim seç": "Choose ball image", "Resim kaydedilemedi (yer doldu).": "Could not save image (storage full).", "Saha resmini değiştir": "Change pitch image", "Saha resmi seç": "Choose pitch image", "Menü": "Menu", "Ayarlar": "Settings", "Özel FPS (0 = sınırsız)": "Custom FPS (0 = unlimited)", "Avatar fotoğrafları": "Avatar photos", "✕ Kapat": "✕ Close", "Yeşil noktalılar şu an sahada. Fotoğraflar isme göre kaydedilir, o oyuncu her maçta ve replay'de fotoğrafıyla görünür.": "Green-dot players are on the pitch right now. Photos are saved by name; that player appears with their photo in every match and replay.", "Listede olmayan bir oyuncu için adını yaz": "Type a name for a player who is not in the list", "+ Fotoğraf seç": "+ Choose photo", "Ara...": "Search...", "Sahada": "On pitch", "Fotoğrafı kaldır": "Remove photo", "Formalar": "Kits", "Forma adı": "Kit name", "+ Ekle": "+ Add", "🛠️ Forma oluşturucu": "🛠️ Kit builder", "Renk sayısı": "Number of colors", "Şeritler": "Stripes", "Hızlı": "Quick", "Yazı rengi": "Text color", "Açı": "Angle", "Renk kodunu yapıştır": "Paste color code", "Desen rengi": "Pattern color", "Hızlı:": "Quick:", "🎨 Desenler (": "🎨 Patterns (", "↩ Silinenleri geri getir": "↩ Restore deleted", "🚫 Deseni kaldır": "🚫 Remove pattern", "🛠️ Desen oluşturucu": "🛠️ Pattern builder", "Şekil": "Shape", "Çizgi": "Line", "Nokta": "Dot", "Kare": "Square", "Halka": "Ring", "Elmas": "Diamond", "Yıldız": "Star", "Artı": "Plus", "Dalga": "Wave", "Zikzak": "Zigzag", "Kalp": "Heart", "Altıgen": "Hexagon", "Çarpı": "Cross", "Kafes": "Lattice", "Yarım ay": "Crescent", "Hedef": "Target", "Şimşek": "Lightning bolt", "Aralık": "Spacing", "Dizilim": "Layout", "Kaydırmalı (tuğla gibi)": "Offset (brick-like)", "Ad": "Name", "Desen adı": "Pattern name", "Renkleri değiştir, önizlemeyi incele; ardından deseni seçili takıma uygula.": "Change the colors, check the preview, then apply the pattern to the selected team.", "Seçili takıma uygula": "Apply to selected team", "Takım Renkleri": "Team Colors", "👕 Forma": "👕 Kit", "Kendi formalarımı kullan": "Use my own kits", "Kırmızı takım": "Red team", "Desen": "Pattern", "Mavi takım": "Blue team", "Uygula": "Apply", "Ters çevir": "Swap", "📋 Formalar (": "📋 Kits (", "🖼️ Avatar fotoğrafları (": "🖼️ Avatar photos (", "⚽ Top": "⚽ Ball", "Efekt": "Effect", "Efekt opaklığı": "Effect opacity", "(kapalıysa odanın top rengi)": "(if off, the room's ball color)", "Görünüm": "Appearance", "Görünüm opaklığı": "Appearance opacity", "Alev halesi": "Flame halo", "İz": "Trail", "Yuvarlak": "Round", "Düz (dikdörtgen)": "Flat (rectangle)", "İz uzunluğu": "Trail length", "İz kalınlığı": "Trail thickness", "(iz ayarları Neon / Gökkuşağı iz efektinde çalışır)": "(trail settings work with the Neon / Rainbow trail effect)", "Sert şutta şok dalgası ve halka izi": "Shockwave and ring trail on hard shots", "🏟️ Saha": "🏟️ Pitch", "Kopyala": "Copy", "Kapat": "Close", "✔ Kopyalandı": "✔ Copied", "Yükleniyor": "Loading", "İstatistikler yükleniyor…": "Loading stats…", "Bu recte maç bulunamadı": "No match found in this rec", "Bu rec okunamadı": "Could not read this rec", "Topla oynama": "Possession", "Gol yok": "No goals", "Şut": "Shots", "İsabet": "On target", "Kurt.": "Saves", "Pas": "Pass", "Toplam": "Total", " (kk)": " (og)", "(kk)": "(og)", "⭐ Maçın adamı: ": "⭐ Man of the match: ", "gol": "goal", "asist": "assist", "En uzun pas serisi: ": "Longest pass streak: ", "Isı haritası  •  ": "Heat map  •  ", "Kick yerleri  •  ": "Kick spots  •  ", "Paslar  •  ": "Passes  •  ", "Şutlar  •  ": "Shots  •  ", "İsabetli şutlar  •  ": "Shots on target  •  ", "Kurtarışlar  •  ": "Saves  •  ", "dışarı": "off target", "isabetli": "on target", "Maç ": "Match "};
+    const KURAL = [["^Seçili: (.+)$", "Selected: $1"], ["^(.+): listede yok$", "$1: not in list"], ["^GİRİLİYOR: (.+)$", "JOINING: $1"], ["^Senkronlanıyor: (.+)$", "Syncing: $1"], ["^Kick yedin, tekrar: (.+)$", "Got kicked, retrying: $1"], ["^Tuş: (.+)$", "Key: $1"], ["^(.+) kullanımda, başka tuş$", "$1 is in use, pick another key"], ["^(\\d+) ve altında oyuncu olduğunda otomatik girmeyi dener$", "Tries to join automatically when there are $1 or fewer players"], ["^Süreyi sıfırlayıp ([\\d.]+) saniyede bir odaya girmeyi dener \\(Haxball normali ([\\d.]+)\\)$", "Resets the timer and tries to join a room every $1 seconds (Haxball default $2)"], ["^Favori odalar \\((\\d+)\\)$", "Favorite rooms ($1)"], ["^✔ Rec kaydedildi: (.+)$", "✔ Rec saved: $1"], ["^Tespit edilen forma: (.+)$", "Detected kit: $1"], ["^Yükleniyor %(\\d+)$", "Loading %$1"]].map(([r, e]) => [new RegExp(r), e]);
+    const AYIRMA = '[data-hook="log"], .roomlist-view tbody, .player-list-view, [data-hook="room-name"], script, style';   // oyuncuların yazdığı alanlar çevrilmez
+    let dil = 'tr';
+    try {
+      const k = localStorage.getItem('kic-dil');
+      dil = k === 'tr' || k === 'en' ? k : (/^tr\b/i.test(navigator.language || '') ? 'tr' : 'en');
+    } catch (e) {}
+    const cevir = s => {
+      if (dil === 'tr' || typeof s !== 'string') return s;
+      const t = s.trim(); if (!t) return s;
+      let e = EN[t];
+      if (e === undefined) for (const [r, y] of KURAL) if (r.test(t)) { e = t.replace(r, (...a) => y.replace(/\$(\d)/g, (_, i) => EN[a[+i]] !== undefined ? EN[a[+i]] : a[+i])); break; }
+      return e === undefined ? s : s.replace(t, () => e);
+    };
+    const orij = new WeakMap();
+    const atla = n => { const el = n.nodeType === 1 ? n : n.parentElement; return !el || !!(el.closest && (el.closest(AYIRMA) || (n.nodeType === 3 && /^(INPUT|TEXTAREA)$/.test(el.tagName)))); };
+    function dugum(n) {
+      const v = n.nodeValue, o = orij.get(n);
+      if (dil === 'tr') { if (o && v === o.en) n.nodeValue = o.tr; orij.delete(n); return; }
+      if (o && v === o.en) return;
+      if (!v || !v.trim()) return;
+      const y = cevir(v);
+      if (y !== v && !atla(n)) { orij.set(n, { tr: v, en: y }); n.nodeValue = y; }
+    }
+    const NIT = ['placeholder', 'title'];
+    function oznitelik(el) {
+      if (!el.getAttribute) return;
+      let o = orij.get(el);
+      for (const a of NIT) {
+        const v = el.getAttribute(a); if (v === null) continue;
+        const k = o && o[a];
+        if (dil === 'tr') { if (k && v === k.en) el.setAttribute(a, k.tr); if (k) delete o[a]; continue; }
+        if (k && v === k.en) continue;
+        const y = cevir(v);
+        if (y !== v && !atla(el)) { if (!o) orij.set(el, o = {}); o[a] = { tr: v, en: y }; el.setAttribute(a, y); }
+      }
+    }
+    function tara(kok) {
+      if (!kok) return;
+      if (kok.nodeType === 3) return dugum(kok);
+      if (kok.nodeType !== 1 && kok.nodeType !== 9 && kok.nodeType !== 11) return;
+      if (kok.nodeType === 1) oznitelik(kok);
+      const w = document.createTreeWalker(kok, 5);   // metin + öğe
+      for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? dugum(n) : oznitelik(n);
+    }
+    let gozcu = null;
+    function gozle() {
+      if (gozcu || !document) return;
+      gozcu = new MutationObserver(kayitlar => {
+        for (const k of kayitlar) {
+          if (k.type === 'characterData') dugum(k.target);
+          else if (k.type === 'attributes') oznitelik(k.target);
+          else for (const n of k.addedNodes) tara(n);
+        }
+        gozcu.takeRecords();                      // kendi değişikliklerimizi tekrar işleme
+      });
+      gozcu.observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NIT });
+    }
+    function uygula() {
+      if (dil === 'en') gozle();
+      const bas = () => { try { tara(document); if (gozcu) gozcu.takeRecords(); } catch (e) {} };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bas, { once: true });
+      bas();
+    }
+    function ayarla(yeni, yayinla) {
+      if (yeni !== 'tr' && yeni !== 'en') return;
+      const degisti = yeni !== dil; dil = yeni;
+      try { localStorage.setItem('kic-dil', yeni); } catch (e) {}
+      uygula();
+      if (degisti) window.dispatchEvent(new CustomEvent('kic-dil', { detail: yeni }));
+      if (yayinla !== false) {                     // oyun iframe'i ve üst sayfa aynı dili kullansın
+        const msg = { kicDil: yeni };
+        try { if (window.top && window.top !== window) window.top.postMessage(msg, '*'); } catch (e) {}
+        try { for (let i = 0; i < window.frames.length; i++) window.frames[i].postMessage(msg, '*'); } catch (e) {}
+        try { window.__kicIpc && window.__kicIpc.dilYaz && window.__kicIpc.dilYaz(yeni); } catch (e) {}
+      }
+    }
+    window.addEventListener('message', e => {
+      try { if (e.data && (e.data.kicDil === 'tr' || e.data.kicDil === 'en') && /(^|\.)haxball\.com$/.test(new URL(e.origin).hostname)) ayarla(e.data.kicDil, false); } catch (er) {}
+    });
+    window.addEventListener('storage', e => { if (e.key === 'kic-dil' && (e.newValue === 'tr' || e.newValue === 'en')) ayarla(e.newValue, false); });
+    uygula();
+    return { al: () => dil, ayarla, T: cevir };
+  })();
+  window.__kicT = KIC_DIL_API.T;
+  window.__kicDil = KIC_DIL_API;
+
+
   // ---------- Ayarlar ----------
   const ayar = { sablonlar: [], aktif: true, kirmizi: '/colors red 0 FFFFFF E56E56', mavi: '/colors blue 0 FFFFFF 5689E5', ters: false, topEfekt: 'yok', topRenk: '', topGorunum: 'yok', sok: true, alev: 'yok', saha: 'yok', sahaRenk: '#3f6b35', izUzun: 22, izKalin: 1, izRenk: '', izSekil: 'yuvarlak', desenK: 'yok', desenM: 'yok', renklerK: {}, renklerM: {}, fpsLimit: (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version === 'client') ? 144 : 0, ozelDesen: [], gizliDesen: [] };
   const DESENLER = { yok: 'Düz şerit', kareli: 'Kareli', nokta: 'Puantiyeli', zikzak: 'Zikzak', v: 'V yaka (chevron)', bant: 'Göğüs bandı', capraz: 'Çapraz kuşak', halka: 'Halka', ince: 'İnce çizgili', yatay: 'Yatay çizgili', blok: 'Blok desen', baklava: 'Baklava', dalga: 'Dalga', yildirim: 'Yıldırım', ciftcapraz: 'Çift çapraz', petek: 'Petek', kamuflaj: 'Kamuflaj', dama: 'Dama', merdiven: 'Merdiven', piksel: 'Piksel', ucgen: 'Üçgen', rozet: 'Rozet' };
@@ -2174,13 +2266,12 @@
     const mo = new MutationObserver(() => {
       const d = hxRenkDugme(); if (!d) return;
       mo.disconnect();
-      let top = d;
-      while (top.parentElement && top.parentElement !== document.body && !top.parentElement.querySelector('canvas')) top = top.parentElement;
-      top.style.visibility = 'hidden';
+      const top = d.closest('.settings-view') || d.closest('.dialog') || d;     // ayar penceresinin kendisi
+      top.style.visibility = 'hidden'; top.style.pointerEvents = 'none';
       try { hxRenkEsle(kapat); } finally {
-        const c = [...top.querySelectorAll('button')].find(x => /close/i.test(x.textContent)) || top.querySelector('[data-hook="close"]');
+        const c = top.querySelector('[data-hook="close"]') || [...top.querySelectorAll('button')].find(x => /close/i.test(x.textContent));
         if (c) c.click();
-        setTimeout(() => { top.style.visibility = ''; }, 150);
+        setTimeout(() => { top.style.visibility = ''; top.style.pointerEvents = ''; }, 150);
         try { oyunaOdaklan(); } catch (e) {}
       }
     });
@@ -2212,8 +2303,40 @@
     ok.parentElement.insertBefore(kap, ok);
     kap.append(btn, ok);
   }
+  // Sol alt köşede dil butonu (oyun dışındaki ekranlarda: nick, oda listesi)
+  let dilEkranGoruldu = false;
+  function dilDugmesi() {
+    if (!document.body) return;
+    if (!dilEkranGoruldu) dilEkranGoruldu = !!document.querySelector('.choose-nickname-view, .roomlist-view, .game-view');   // sadece oyunun kendi çerçevesinde
+    if (!dilEkranGoruldu) return;
+    let b = document.getElementById('kic-dil-btn');
+    if (!b) {
+      b = document.createElement('button'); b.id = 'kic-dil-btn'; b.type = 'button'; b.textContent = '🌐'; b.title = 'Language / Dil';
+      b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;background:#1a2125;color:#fff;border:1px solid #2d3a40;border-radius:8px;padding:5px 11px;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5)';
+      let menu = null;
+      const kapat = () => { if (menu) { menu.remove(); menu = null; } };
+      b.onclick = e => {
+        e.preventDefault(); e.stopPropagation();
+        if (menu) return kapat();
+        menu = document.createElement('div');
+        menu.style.cssText = 'position:fixed;left:10px;bottom:52px;z-index:2147483000;background:#1a2125;border:1px solid #2d3a40;border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:3px;box-shadow:0 4px 16px rgba(0,0,0,.6);font:14px "Open Sans",Arial,sans-serif;min-width:120px';
+        for (const [kod, ad] of [['tr', 'Türkçe'], ['en', 'English']]) {
+          const d = document.createElement('button'); d.textContent = ad; d.type = 'button';
+          d.style.cssText = 'background:' + (KIC_DIL_API.al() === kod ? '#244967' : 'transparent') + ';color:#fff;border:0;border-radius:4px;padding:7px 12px;cursor:pointer;text-align:left;font:inherit';
+          d.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); KIC_DIL_API.ayarla(kod); kapat(); };
+          menu.appendChild(d);
+        }
+        document.body.appendChild(menu);
+        setTimeout(() => document.addEventListener('click', kapat, { once: true, capture: true }), 0);
+      };
+      document.body.appendChild(b);
+    }
+    const goster = document.querySelector('.game-view') ? 'none' : '';   // oyun sırasında sahayı kapatmasın
+    if (b.style.display !== goster) b.style.display = goster;
+  }
   function ayarDuzelt() {
     try { nickAyarDugmesi(); } catch (e) {}
+    try { dilDugmesi(); } catch (e) {}
     for (const r of document.querySelectorAll('input[type=range]')) {
       let a = r.parentElement;
       while (a && !a.textContent.includes('Chat opacity')) a = a.parentElement;
@@ -2239,6 +2362,11 @@
         s.insertAdjacentElement('afterend', inp);
       }
       fpsGoster(s);
+    }
+    for (const s of document.querySelectorAll('select[data-hook="chatbgmode"]')) {     // sohbet arka planı: sadece Compact (Full seçeneği gizlenir; Haxball index ile okuduğu için silinmez)
+      const full = [...s.options].find(o => /^full$/i.test(o.text.trim())); if (!full) continue;
+      if (!full.hidden) { full.hidden = true; full.disabled = true; }
+      if (s.selectedIndex === full.index) { const c = [...s.options].find(o => o !== full); if (c) { s.selectedIndex = c.index; s.dispatchEvent(new Event('change', { bubbles: true })); } }
     }
     const hd = hxRenkDugme();
     if (hd && hd !== ayarDuzelt.hd) { ayarDuzelt.hd = hd; hxRenkEsle(ayar.aktif); }

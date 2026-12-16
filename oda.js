@@ -810,6 +810,24 @@
     const j = joinBtn(); if (j) j.click();
   }, true);
 
+  // ---------- Dil seçimi (Client ayarları > Genel) ----------
+  function dilSatiri() {
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 2px';
+    const yz = document.createElement('span'); yz.textContent = '🌐 Dil / Language'; yz.style.flex = '1';
+    d.appendChild(yz);
+    const dugmeler = [['tr', 'Türkçe'], ['en', 'English']].map(([v, ad]) => {
+      const b = document.createElement('button'); b.textContent = ad;
+      b.style.cssText = 'background:#244967;color:#fff;border:2px solid transparent;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit';
+      b.dataset.kicDilDugme = v;
+      b.onclick = () => { if (window.__kicDil) window.__kicDil.ayarla(v); ciz(); };
+      d.appendChild(b); return [v, b];
+    });
+    const ciz = () => { const a = window.__kicDil ? window.__kicDil.al() : 'tr'; dugmeler.forEach(([v, b]) => { b.style.borderColor = v === a ? '#fff' : 'transparent'; }); };
+    window.addEventListener('kic-dil', () => { if (d.isConnected) ciz(); });
+    ciz(); return d;
+  }
+
   // ---------- R tuşu ----------
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -828,6 +846,7 @@
   function durum(yazi) {
     if (!panel) return;
     const el = $('#hx-durum', panel);
+    yazi = (window.__kicT || (x => x))(yazi);
     if (el.textContent !== yazi) el.textContent = yazi;
   }
   function aralikYaz(son, ortanca) {
@@ -2061,6 +2080,7 @@
     bolum.input.appendChild(sohbetKisayollari());
     bolum.genel.appendChild(dizilimAyari());
     bolum.genel.appendChild(klasorAyari());
+    bolum.genel.appendChild(dilSatiri());
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(cizgiAyari());
@@ -2220,10 +2240,12 @@
       if (tr.style.display !== (gizle ? 'none' : '')) tr.style.display = gizle ? 'none' : '';
     }
     if (favEkleBtn && favEkleBtn.isConnected) {
-      const t1 = sonTiklanan && favler.includes(sonTiklanan) ? '★ Favoriden çıkar' : '★ Favori ekle';
-      const t2 = favGoster ? 'Tüm odalar' : `Favori odalar (${favler.length})`;
-      if (favEkleBtn.textContent !== t1 && favEkleBtn.textContent !== 'Önce odaya tıkla') favEkleBtn.textContent = t1;
-      else if (favEkleBtn.textContent === 'Önce odaya tıkla' && sonTiklanan) favEkleBtn.textContent = t1;
+      const T = window.__kicT || (x => x);
+      const t1 = T(sonTiklanan && favler.includes(sonTiklanan) ? '★ Favoriden çıkar' : '★ Favori ekle');
+      const t2 = T(favGoster ? 'Tüm odalar' : `Favori odalar (${favler.length})`);
+      const onceki = T('Önce odaya tıkla');
+      if (favEkleBtn.textContent !== t1 && favEkleBtn.textContent !== onceki) favEkleBtn.textContent = t1;
+      else if (favEkleBtn.textContent === onceki && sonTiklanan) favEkleBtn.textContent = t1;
       if (favListeBtn.textContent !== t2) favListeBtn.textContent = t2;
     }
   }
