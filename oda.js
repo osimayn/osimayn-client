@@ -780,7 +780,24 @@
       b.style.top = Math.round(r.top - 26) + 'px';
     });
   }
-  setInterval(() => { try { golDugmeleri(); } catch (e) {} }, 250);
+  // Replay çubuğunda duraklatılan (P) yerler: başı ve sonu sarı çizgi, arası sarımsı
+  let pCizilen = null;
+  function pauseCiz() {
+    const bar = $('.replay-controls-view [data-hook="timebar"]'), rp = window.__kicRp && window.__kicRp.r;
+    if (!bar || !rp || !rp.kicPause || !(rp.Bf > 0)) return;
+    if (pCizilen === rp && bar.querySelector('.kic-p')) return;
+    for (const e of $$('.kic-p', bar)) e.remove();
+    pCizilen = rp;
+    const bg = bar.querySelector('.barbg'), ust = bg ? bg.offsetTop - 4 : 0, yuk = bg ? bg.offsetHeight + 8 : bar.clientHeight;   // gol işaretleri gibi çubuk boyunda
+    const uzun = rp.kicPause.filter(([a, b]) => b - a >= 180);                                                                 // 3 sn'den kısa duraklamalar sayılmaz
+    for (const [a, b] of uzun) {
+      const e = document.createElement('div'); e.className = 'kic-p';
+      const x0 = Math.max(0, a / rp.Bf * 100), x1 = Math.min(100, b / rp.Bf * 100);
+      e.style.cssText = `position:absolute;top:${ust}px;height:${yuk}px;left:${x0}%;width:${Math.max(0, x1 - x0)}%;min-width:3px;box-sizing:border-box;border-left:2px solid #ffd400;border-right:2px solid #ffd400;background:rgba(255,212,0,.22);pointer-events:none;z-index:2`;
+      bar.appendChild(e);
+    }
+  }
+  setInterval(() => { try { golDugmeleri(); pauseCiz(); } catch (e) {} }, 250);
   // Leave'e basılınca ya da replay ekranı kalkınca gol okları hemen silinir
   window.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.replay-controls-view button');
@@ -1182,7 +1199,7 @@
     zs.appendChild(inp); isaret();
 
     const cs = satir(), r = document.createElement('input'), yz = document.createElement('span');
-    r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.05; r.dataset.kicChat = 1; r.style.flex = '1';
+    r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.05; r.dataset.kicChat = 1; r.style.flex = '1'; kicSl(r);
     r.value = chatOp === null ? 1 : chatOp;
     const yaz = () => { yz.textContent = Math.round(r.value * 100) + '%'; };
     r.oninput = () => { chatKaydet(parseFloat(r.value)); yaz(); };
@@ -1666,12 +1683,30 @@
     const bas = document.createElement('div'); bas.textContent = 'Saha çizgisi kalınlığı'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
     const satir = document.createElement('div'); satir.style.cssText = 'display:flex;gap:6px;align-items:center;padding:2px';
     const r = document.createElement('input'), yz = document.createElement('span');
-    r.type = 'range'; r.min = 0.1; r.max = 1; r.step = 0.05; r.value = cizgiKalin; r.style.flex = '1';
+    r.type = 'range'; r.min = 0.1; r.max = 1; r.step = 0.05; r.value = cizgiKalin; r.style.flex = '1'; kicSl(r);
     const yaz = () => { yz.textContent = Math.round(cizgiKalin * 100) + '%'; };
     r.oninput = () => { cizgiKalin = parseFloat(r.value); try { localStorage.setItem('kic-cizgi', cizgiKalin); } catch (e) {} yaz(); };
     yaz(); satir.append(r, yz); kap.append(bas, satir);
     return kap;
   }
+
+  // Client ayarlarındaki kaydırıcılar: yuvarlak köşeli, dolgulu çubuk ve yuvarlak tutamak
+  function kicSl(r) {
+    if (!document.getElementById('kic-sl-css') && document.head) {
+      const st = document.createElement('style'); st.id = 'kic-sl-css';
+      st.textContent = `input.kic-sl[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;border:0;outline:none;cursor:pointer;margin:9px 0;padding:0;
+        background:linear-gradient(to right,var(--kic-a,#7e92d6) var(--p,50%),rgba(255,255,255,.16) var(--p,50%))!important}
+        input.kic-sl[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:transparent!important}
+        input.kic-sl[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#fff!important;border:0!important;box-shadow:0 1px 4px rgba(0,0,0,.55);transition:transform .1s}
+        input.kic-sl[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}`;
+      document.head.appendChild(st);
+    }
+    r.classList.add('kic-sl');
+    const g = () => { const mn = +r.min || 0, mx = +r.max || 1; r.style.setProperty('--p', Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'); };
+    r.addEventListener('input', g); g();
+  }
+  setInterval(() => { for (const r of document.querySelectorAll('input[type=range]:not(.kic-sl)')) { try { kicSl(r); } catch (e) {} }   // menüdeki ve Haxball'ın kendi çubukları da aynı görünsün
+    for (const r of document.querySelectorAll('input.kic-sl')) { const mn = +r.min || 0, mx = +r.max || 1, p = Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'; if (r.style.getPropertyValue('--p') !== p) r.style.setProperty('--p', p); } }, 500);
 
   // ---------- Gol yazısı ("Red Scores!") ve gol sesleri ----------
   const GOL_STIL = { orj: 'Klasik', modern: 'Modern', neon: 'Neon', cerceve: 'Çerçeveli', afis: 'Afiş', minimal: 'Minimal' };
@@ -1873,6 +1908,30 @@
     }
     return null;
   }
+  // Seçilen mp3'ler tarayıcı veritabanında (IndexedDB) saklanır: istenince listeden tekrar seçilir
+  let kutDb = null; const kutDinleyici = new Set();
+  const kutAc = () => kutDb || (kutDb = new Promise((res, rej) => {
+    const q = indexedDB.open('kic-muzik', 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore('m', { keyPath: 'id', autoIncrement: true }); q.result.createObjectStore('d'); };
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const kutIstek = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function kutListe() { const db = await kutAc(); return (await kutIstek(db.transaction('m').objectStore('m').getAll())).sort((a, b) => b.t - a.t); }
+  async function kutVeri(id) { const db = await kutAc(); return kutIstek(db.transaction('d').objectStore('d').get(id)); }
+  async function kutEkle(ad, ab) {
+    const var_ = (await kutListe()).find(x => x.ad === ad && x.boy === ab.byteLength); if (var_) return var_.id;
+    const db = await kutAc();
+    return new Promise((res, rej) => {
+      const t = db.transaction(['m', 'd'], 'readwrite'), rq = t.objectStore('m').add({ ad, boy: ab.byteLength, t: Date.now() });
+      rq.onsuccess = () => t.objectStore('d').put(ab, rq.result);
+      t.oncomplete = () => res(rq.result); t.onerror = t.onabort = () => rej(t.error);
+    });
+  }
+  async function kutSil(id) {
+    const db = await kutAc();
+    return new Promise((res, rej) => { const t = db.transaction(['m', 'd'], 'readwrite'); t.objectStore('m').delete(id); t.objectStore('d').delete(id); t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error); });
+  }
+  const kutYenileTumu = () => Promise.all([...kutDinleyici].map(f => f()));
   const MZ_SR = 22050, MZ_MAX = 15;
   const MUZIK = { att: { buf: null, j: null }, yed: { buf: null, j: null } };
   const mzAnahtar = s => 'kic-gm-' + s;
@@ -1958,7 +2017,7 @@
     };
     const kaydirici = (baslik, al, koy, max) => {
       const k = kutu(), yz = document.createElement('span'); yz.textContent = baslik; yz.style.cssText = 'min-width:56px';
-      const r = document.createElement('input'); r.type = 'range'; r.min = max === 200 ? 50 : 0; r.max = max; r.step = 5; r.value = al(); r.dataset.kicChat = 1; r.style.cssText = 'flex:1;min-width:120px';
+      const r = document.createElement('input'); r.type = 'range'; r.min = max === 200 ? 50 : 0; r.max = max; r.step = 5; r.value = al(); r.dataset.kicChat = 1; r.style.cssText = 'flex:1;min-width:120px'; kicSl(r);
       const y = document.createElement('span'); y.style.cssText = 'width:44px;text-align:right';
       const yaz = () => { y.textContent = r.value + '%'; };
       r.oninput = () => { koy(+r.value); yaz(); }; yaz(); k.append(yz, r, y); return k;
@@ -1980,52 +2039,141 @@
     // gol müziği: dosya seç, nereden kaç saniye alınacağı, ses
     const mzSatiri = (slot, baslik) => {
       const m = MUZIK[slot], k = document.createElement('div'); k.style.cssText = 'margin:6px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.2)';
-      const ust = kutu(), ad = document.createElement('span'); ad.style.cssText = 'font-weight:bold;min-width:110px'; ad.textContent = baslik;
+      const ust = kutu();
       const durum = document.createElement('span'); durum.style.cssText = 'flex:1;font-size:12px;opacity:.85;min-width:80px';
       const dosya = document.createElement('input'); dosya.type = 'file'; dosya.accept = 'audio/*,.mp3,.wav,.ogg,.m4a'; dosya.style.display = 'none';
       const sec = dugme('Dosya seç', 'padding:4px 10px'), dinle = dugme('▶', 'padding:4px 10px'), sil = dugme('Sil', 'padding:4px 10px');
-      ust.append(ad, durum, sec, dinle, sil, dosya);
-      const alan = (y, v, mx) => { const w = document.createElement('label'); w.style.cssText = 'display:flex;align-items:center;gap:6px'; w.append(y);
-        const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.max = mx; i.step = 0.5; i.value = v; i.style.cssText = 'width:64px;background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff4;border-radius:3px;padding:3px;font:inherit'; w.appendChild(i); return [w, i]; };
-      const [wb, ib] = alan('Başlangıç (sn)', m.j ? m.j.bas : 0, 600), [ws, is] = alan('Süre (sn)', m.j ? m.j.sure : 6, MZ_MAX);
-      const ayr = kutu(); ayr.append(wb, ws);
-      const yaz = (t) => { durum.textContent = t; };
+      ust.append(durum, sec, dinle, sil, dosya);
+      // dalga şekli + aralık seçici (Discord gibi: uçları ya da içini sürükle)
+      const cv = document.createElement('canvas'); cv.width = 360; cv.height = 64; cv.style.cssText = 'width:100%;height:64px;display:block;border-radius:4px;background:rgba(0,0,0,.35);touch-action:none;cursor:pointer;margin-top:6px';
+      const bilgi = document.createElement('div'); bilgi.style.cssText = 'font-size:12px;opacity:.85;margin:3px 2px'; 
+      let ham = null, zirve = null, kid = m.j && m.j.kid || null, bas = m.j && m.j.bas || 0, sure = m.j && m.j.sure || 6;
+      const sn = s => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
+      const yaz = t => { durum.textContent = t; };
       const goster = () => yaz(m.buf ? (m.j.ad || 'ses') + ' • ' + (m.buf.length / m.buf.sampleRate).toFixed(1) + ' sn' : 'Seçilmedi');
-      let ham = null;
-      const uygula = () => {
-        if (!ham) { yaz('Kırpmak için dosyayı yeniden seç'); return; }
-        const b = parseFloat(ib.value) || 0, sr = parseFloat(is.value) || 6;
-        const b64 = mzKirp(ham, b, sr); if (!b64) { yaz('Başlangıç dosyanın dışında'); return; }
-        const j = { sr: MZ_SR, b64, bas: b, sure: Math.min(MZ_MAX, sr), vol: m.j ? m.j.vol : 100, ad: (m.j && m.j.ad) || '' };
-        const eskiJ = m.j; m.j = j; if (!mzKaydet(slot)) { m.j = eskiJ; yaz('Kaydedilemedi (yer yok)'); return; }
-        m.buf = mzTampon(j); goster(); mzCal(slot);
+      const ciz = () => {
+        const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+        if (!ham) { c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '13px "Open Sans",Arial,sans-serif'; c.textAlign = 'center'; c.fillText(m.buf ? 'Aralığı değiştirmek için dosyayı seç / kütüphaneden seç' : 'Dosya seç ya da kütüphaneden seç', W / 2, H / 2 + 4); bilgi.textContent = ''; return; }
+        const d = ham.duration, x0 = bas / d * W, x1 = (bas + sure) / d * W;
+        c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x0, 0, x1 - x0, H);
+        for (let x = 0; x < W; x++) { const v = zirve[x] * (H / 2 - 4); c.fillStyle = x >= x0 && x <= x1 ? '#fff' : 'rgba(255,255,255,.4)'; c.fillRect(x, H / 2 - v, 1, Math.max(1, v * 2)); }
+        c.fillStyle = '#fff'; c.fillRect(Math.max(0, x0 - 2), 0, 4, H); c.fillRect(Math.min(W - 4, x1 - 2), 0, 4, H);
+        bilgi.textContent = sn(bas) + ' – ' + sn(bas + sure) + '  (' + sure.toFixed(1) + ' sn, en fazla ' + MZ_MAX + ')  •  toplam ' + sn(d);
       };
+      const hamKur = (b, id) => {
+        ham = b; kid = id; const kan = b.getChannelData(0), W = cv.width, adim = Math.max(1, Math.floor(kan.length / W)); zirve = new Float32Array(W); let en = 0.0001;
+        for (let x = 0; x < W; x++) { let t = 0; for (let i = x * adim, s = Math.max(1, adim >> 6); i < Math.min(kan.length, (x + 1) * adim); i += s) t = Math.max(t, Math.abs(kan[i])); zirve[x] = t; en = Math.max(en, t); }
+        for (let x = 0; x < W; x++) zirve[x] /= en;
+      };
+      const uygula = (cal) => {
+        if (!ham) return;
+        const b64 = mzKirp(ham, bas, sure); if (!b64) { yaz('Aralık dosyanın dışında'); return; }
+        const j = { sr: MZ_SR, b64, bas, sure, vol: m.j ? m.j.vol : 100, ad: (m.j && m.j.ad) || '', kid };
+        const eskiJ = m.j; m.j = j; if (!mzKaydet(slot)) { m.j = eskiJ; yaz('Kaydedilemedi (yer yok)'); return; }
+        m.buf = mzTampon(j); goster(); if (cal) mzCal(slot);
+      };
+      const coz = async ab => new OfflineAudioContext(1, 1, 44100).decodeAudioData(ab);
+      const yeniDosya = (b, id, adi) => {
+        hamKur(b, id); bas = 0; sure = Math.min(6, b.duration);
+        if (!m.j) m.j = { vol: 100 }; m.j.ad = (adi || '').slice(0, 40); ciz(); uygula(true);
+      };
+      // aralık sürükleme
+      let tut = null;
+      const zaman = e => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(ham.duration, (e.clientX - r.left) / r.width * ham.duration)); };
+      cv.onpointerdown = e => {
+        if (!ham) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        const t = zaman(e), tol = 10 / cv.getBoundingClientRect().width * ham.duration;
+        if (Math.abs(t - bas) <= tol) tut = { tur: 'b' }; else if (Math.abs(t - (bas + sure)) <= tol) tut = { tur: 's' };
+        else if (t > bas && t < bas + sure) tut = { tur: 'o', fark: t - bas };
+        else { tut = { tur: 'o', fark: sure / 2 }; bas = Math.max(0, Math.min(ham.duration - sure, t - sure / 2)); ciz(); }
+      };
+      cv.onpointermove = e => {
+        if (!tut || !ham) return; const t = zaman(e), d = ham.duration;
+        if (tut.tur === 'b') { const son = bas + sure, yb = Math.max(Math.max(0, son - MZ_MAX), Math.min(son - 0.5, t)); bas = yb; sure = son - yb; }
+        else if (tut.tur === 's') { const son = Math.max(bas + 0.5, Math.min(d, bas + MZ_MAX, t)); sure = son - bas; }
+        else bas = Math.max(0, Math.min(d - sure, t - tut.fark));
+        ciz();
+      };
+      cv.onpointerup = cv.onpointercancel = () => { if (tut) { tut = null; uygula(true); } };
+      // kütüphaneden seçilen dosyayı bu satıra yükler
+      k.kutuphaneden = async (id, adi) => {
+        yaz('Yükleniyor...');
+        try { const ab = await kutVeri(id); yeniDosya(await coz(ab), id, adi); }
+        catch (e) { yaz('Dosya açılamadı'); hataYaz('muzik', e); }
+      };
+      k.kidAl = () => kid;
+      k.unut = id => { if (kid === id) { kid = null; ham = null; ciz(); } };
       sec.onclick = () => dosya.click();
       dosya.onchange = async () => {
         const f = dosya.files && dosya.files[0]; if (!f) return;
         yaz('Yükleniyor...');
         try {
-          ham = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await f.arrayBuffer());
-          if (!m.j) m.j = { vol: 100 }; m.j.ad = f.name.slice(0, 40); uygula();
-        } catch (e) { ham = null; yaz('Dosya çözülemedi'); hataYaz('muzik', e); }
+          const ab = await f.arrayBuffer(); let id = null;
+          if (ab.byteLength <= 25 * 1048576) try { id = await kutEkle(f.name, ab.slice(0)); } catch (e) { hataYaz('muzik', e); }
+          yeniDosya(await coz(ab), id, f.name); await kutYenileTumu();
+        } catch (e) { ham = null; ciz(); yaz('Dosya çözülemedi'); hataYaz('muzik', e); }
         dosya.value = '';
       };
-      ib.onchange = is.onchange = uygula;
-      ib.onkeydown = is.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.target.blur(); } };
       dinle.onclick = () => mzCal(slot);
-      sil.onclick = () => { try { localStorage.removeItem(mzAnahtar(slot)); } catch (e) {} m.buf = null; m.j = null; ham = null; goster(); };
+      sil.onclick = () => { try { localStorage.removeItem(mzAnahtar(slot)); } catch (e) {} m.buf = null; m.j = null; ham = null; kid = null; goster(); ciz(); kutYenileTumu(); };
       const vol = kaydirici('Ses', () => (m.j && m.j.vol !== undefined ? m.j.vol : 100), v => { if (m.j) { m.j.vol = v; mzKaydet(slot); } }, 150);
-      k.append(ust, ayr, vol); goster(); return k;
+      k.append(ust, cv, bilgi, vol); goster(); ciz();
+      if (kid) kutVeri(kid).then(ab => ab && coz(ab)).then(b => { if (b && !ham) { hamKur(b, kid); ciz(); } }).catch(() => {});
+      return k;
     };
-    const mzKap = document.createElement('div'), mzGovde = document.createElement('div');
-    const mzBas = dugme('', 'width:100%;text-align:left;margin-top:14px;font-weight:bold');
-    const mzTop = dugme('', 'padding:4px 12px;margin:6px 2px');
-    let mzAcik = false;
-    const mzYaz = () => { mzBas.textContent = (mzAcik ? '▾ ' : '▸ ') + 'Gol müziği'; mzGovde.style.display = mzAcik ? 'block' : 'none'; mzTop.textContent = mzAktif ? 'Aktif (Haxball gol sesi kapalı)' : 'Pasif (Haxball gol sesi çalar)'; mzTop.style.borderColor = mzAktif ? '#fff' : 'transparent'; };
-    mzBas.onclick = () => { mzAcik = !mzAcik; mzYaz(); };
+    // Gol müziği: "Desenler" gibi açılan pencere (üstte Gol Atınca / Gol Yiyince, altta müzik kütüphanesi)
+    const mzKap = document.createElement('div');
+    const mzAc = dugme('🎵 Gol müziği…', 'width:100%;text-align:left;margin-top:14px;font-weight:bold;padding:8px 12px');
+    const mzTop = dugme('', 'display:block;padding:6px 18px;margin:8px auto');
+    const mzYaz = () => { mzTop.textContent = mzAktif ? '✅ Aktif' : '❌ Pasif'; };
     mzTop.onclick = () => { mzAktif = !mzAktif; kaydet('kic-gm-aktif', mzAktif ? '1' : '0'); mzYaz(); };
-    mzGovde.append(mzTop, mzSatiri('att', 'Gol atınca'), mzSatiri('yed', 'Gol yiyince'));
-    mzKap.append(mzBas, mzGovde); mzYaz();
+    let mzPen = null;
+    const mzPencere = () => {
+      if (mzPen) return;
+      const ov = mzPen = document.createElement('div'); ov.setAttribute('data-kic-pen', '1');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:14px "Open Sans",Arial,sans-serif;color:#fff';
+      const pn = document.createElement('div');
+      pn.style.cssText = 'width:560px;max-width:94vw;max-height:90vh;overflow:auto;background:#12161d;border:1px solid #2a3040;border-radius:8px;padding:14px 16px;box-shadow:0 8px 32px rgba(0,0,0,.6)';
+      pn.addEventListener('keydown', e => e.stopPropagation()); pn.addEventListener('keyup', e => e.stopPropagation());
+      const bs = document.createElement('div'); bs.style.cssText = 'display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a3040;padding-bottom:8px;margin-bottom:10px';
+      const bt = document.createElement('span'); bt.textContent = '🎵 Gol müziği'; bt.style.cssText = 'font-size:18px;font-weight:600';
+      const kpt = dugme('✕ Kapat', 'padding:6px 14px;font-weight:bold');
+      const kapat = () => { ov.remove(); mzPen = null; kutDinleyici.delete(gridYaz); };
+      kpt.onclick = kapat; ov.onmousedown = e => { if (e.target === ov) kapat(); };
+      bs.append(bt, kpt);
+      const sk = document.createElement('div'); sk.style.cssText = 'display:flex;gap:8px;margin-bottom:8px';
+      const SLOT = [['att', 'Gol Atınca'], ['yed', 'Gol Yiyince']], satir = {}, sb = {};
+      let secili = 'att';
+      const sSec = s => { secili = s; for (const [a] of SLOT) { satir[a].style.display = a === s ? 'block' : 'none'; sb[a].style.borderColor = a === s ? '#fff' : 'transparent'; } gridYaz(); };
+      for (const [a, y] of SLOT) { const b = dugme(y, 'flex:1;padding:12px;font-weight:bold'); b.onclick = () => sSec(a); sb[a] = b; sk.appendChild(b); }
+      const akt = document.createElement('div'); const mzTop2 = dugme('', 'display:block;padding:6px 18px;margin:2px auto 8px');
+      const mzYaz2 = () => { mzTop2.textContent = mzAktif ? '✅ Aktif' : '❌ Pasif'; };
+      mzTop2.onclick = () => { mzAktif = !mzAktif; kaydet('kic-gm-aktif', mzAktif ? '1' : '0'); mzYaz(); mzYaz2(); }; mzYaz2(); akt.append(mzTop2);
+      const govde = document.createElement('div');
+      for (const [a, y] of SLOT) { satir[a] = mzSatiri(a, y); govde.appendChild(satir[a]); }
+      const kb = document.createElement('div'); kb.textContent = '🎼 Müzikler'; kb.style.cssText = 'margin:12px 2px 6px;font-weight:bold';
+      const grid = document.createElement('div'); grid.style.cssText = 'display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto';
+      const gridYaz = async () => {
+        let liste = []; try { liste = await kutListe(); } catch (e) {}
+        grid.textContent = '';
+        if (!liste.length) { const e = document.createElement('div'); e.textContent = 'Henüz müzik yok. "Dosya seç" ile bir mp3 ekle, burada kalır.'; e.style.cssText = 'opacity:.6;font-size:12px;padding:6px 2px'; grid.appendChild(e); }
+        for (const x of liste) {
+          const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid ' + (satir[secili].kidAl() === x.id ? '#fff' : 'transparent');
+          const n = document.createElement('span'); n.textContent = x.ad; n.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+          const bo = document.createElement('span'); bo.textContent = x.boy < 1048576 ? Math.round(x.boy / 1024) + ' KB' : (x.boy / 1048576).toFixed(1) + ' MB'; bo.style.cssText = 'font-size:12px;opacity:.6';
+          const se = dugme('Seç', 'padding:4px 12px'), sl = dugme('🗑', 'padding:4px 9px'); sl.title = 'Kütüphaneden sil';
+          se.title = SLOT.find(z => z[0] === secili)[1] + ' için seç';
+          se.onclick = async () => { await satir[secili].kutuphaneden(x.id, x.ad); gridYaz(); };
+          sl.onclick = async () => { try { await kutSil(x.id); for (const [a] of SLOT) satir[a].unut(x.id); await kutYenileTumu(); } catch (e) { hataYaz('muzik', e); } };
+          r.append(n, bo, se, sl); grid.appendChild(r);
+        }
+      };
+      kutDinleyici.add(gridYaz);
+      pn.append(bs, sk, akt, govde, kb, grid); ov.appendChild(pn); document.body.appendChild(ov);
+      sSec('att');
+    };
+    mzAc.onclick = mzPencere; mzYaz();
+    mzKap.append(mzAc);
     kap.append(mzKap);
     onizle();
     return kap;
@@ -2288,7 +2436,7 @@
       const p = istemciPenceresi = document.createElement('div');
       p.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:100000;width:400px;max-width:92vw;' +
         'background:#1a2125;color:#fff;border-radius:5px;padding:10px;box-shadow:0 2px 12px rgba(0,0,0,.6);font:14px "Open Sans",Arial,sans-serif';
-      p.className = 'dialog';
+      p.className = 'dialog'; p.id = 'kic-istemci';
       const bas = document.createElement('div');
       bas.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c13535;padding-bottom:6px;margin-bottom:10px';
       bas.innerHTML = '<span style="font-size:22px;font-weight:bold">Client</span>';
@@ -2331,9 +2479,55 @@
     menuAcikKalsin = null;
     if (!m || m.style.display !== 'block' || m.contains(t) || !t.closest) return;
     const acik = istemciPenceresi && istemciPenceresi.style.display !== 'none';
-    if (acik || t.closest('.dialog, .settings-view')) menuAcikKalsin = m;
+    if (acik || t.closest('.dialog, .settings-view, [data-kic-pen]')) menuAcikKalsin = m;
   }, true);
   window.addEventListener('mousedown', () => { if (menuAcikKalsin) { menuAcikKalsin.style.display = 'block'; menuAcikKalsin = null; } });
+
+  // ---------- Hızlı ban / kick: oyuncu listesinde (Esc menüsü) her ismin yanında B ve K, yalnızca admin iken ----------
+  // Haxball'un kendi yolu otomatik gezilir: oyuncuya sağ tık -> Kick -> (Ban istenirse "Ban from rejoining: Yes") -> Kick
+  let hizliMesgul = false;
+  function hizliAt(oge, ban) {
+    if (hizliMesgul) return; hizliMesgul = true;
+    const de = document.documentElement; de.classList.add('kic-hizli');
+    const bitir = () => { clearInterval(t); setTimeout(() => { de.classList.remove('kic-hizli'); hizliMesgul = false; }, 250); };
+    let evre = 0, n = 0;
+    oge.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, view: window }));
+    const t = setInterval(() => {
+      try {
+        if (++n > 75) return bitir();                                                    // ~1.5 sn içinde olmadıysa vazgeç
+        if (evre === 0) {
+          const kb = $('.dialog:not(.kick-player-view) [data-hook="admin"]');
+          const d = kb && kb.closest('.dialog'), k = d && d.querySelector('[data-hook="kick"]');
+          if (k) { k.click(); evre = 1; }
+        } else {
+          const d = $('.kick-player-view'); if (!d) return;
+          if (ban) { const bb = d.querySelector('[data-hook="ban-btn"]'), tx = d.querySelector('[data-hook="ban-text"]'); if (bb && tx && tx.textContent !== 'Yes') bb.click(); }
+          const tx = d.querySelector('[data-hook="ban-text"]');
+          if (ban && (!tx || tx.textContent !== 'Yes')) return;
+          d.querySelector('[data-hook="kick"]').click(); bitir();
+        }
+      } catch (e) { hataYaz('hizli', e); bitir(); }
+    }, 20);
+  }
+  function hizliDugmeler() {
+    const oda = $('.room-view.admin');
+    if (!oda) return;
+    if (!document.getElementById('kic-hizli-css') && document.head) {
+      const st = document.createElement('style'); st.id = 'kic-hizli-css';
+      st.textContent = 'html.kic-hizli .dialog{visibility:hidden!important}.kic-bk{flex:none;width:20px;height:20px;margin-left:5px;padding:0;border:0;border-radius:4px;color:#fff;font:bold 12px "Open Sans",Arial,sans-serif;line-height:20px;text-align:center;cursor:pointer}.kic-bk:hover{filter:brightness(1.25)}';
+      document.head.appendChild(st);
+    }
+    for (const it of $$('.player-list-item', oda)) {
+      if (it.querySelector('.kic-bk')) continue;
+      for (const [yazi, renk, ban, ipucu] of [['B', '#d33a3a', true, 'Banla'], ['K', '#2b6cd0', false, 'Kickle']]) {
+        const b = document.createElement('button'); b.className = 'kic-bk'; b.textContent = yazi; b.title = ipucu; b.dataset.kicSw = 1; b.style.background = renk;
+        for (const ev of ['mousedown', 'mouseup', 'dblclick', 'dragstart']) b.addEventListener(ev, e => e.stopPropagation());
+        b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); hizliAt(it, ban); });
+        it.appendChild(b);
+      }
+    }
+  }
+  setInterval(() => { try { hizliDugmeler(); } catch (e) { hataYaz('hizli', e); } }, 400);
 
   // ---------- Favori odalar ----------
   // Create Room'un altında "Favori ekle" ve "Favori odalar" butonları; Favori odalar'a basınca listede sadece favoriler kalır

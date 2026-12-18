@@ -605,7 +605,22 @@
       this.Pd = t;
       if (t < this.Ub && !(calisiyor && geriYukle(t))) Ji0.call(this);
     } });
+    // Replay'deki duraklatmalar (P): olay akışı okunur, hiçbir şey uygulanmaz; sonra okuma konumu geri konur
+    const pauseTara = () => {
+      if (!r.Sc || typeof r.dm !== 'function') return;
+      const poz = r.Sc.a, ug = r.ug, vg = r.vg, liste = []; let bas = -1, n = 0;
+      try {
+        while (r.ug != null && n++ < 500000) {
+          const o = r.ug;
+          if (typeof o.Pf === 'boolean') { if (o.Pf) { if (bas < 0) bas = r.vg; } else if (bas >= 0) { liste.push([bas, r.vg]); bas = -1; } }
+          r.dm();
+        }
+        if (bas >= 0) liste.push([bas, r.Bf]);
+      } finally { r.Sc.a = poz; r.ug = ug; r.vg = vg; }
+      r.kicPause = liste;
+    };
     Object.defineProperty(r, 'A', { configurable: true, writable: true, value: function () {
+      if (!this.kicTara) { this.kicTara = 1; try { pauseTara(); } catch (e) { console.error('[Iced Client] pause tarama:', e); } }
       if (!(this.Pd > 0)) { const s = A0.apply(this, arguments); kaydet(); return s; }
       // çubuktan seçilen yere hemen git (ara kareleri çizmeden), yolda anahtar kareler al
       const hedef = Math.min(this.Pd, this.Bf * this.uh);
@@ -1565,24 +1580,24 @@
     #hr-panel button.kir{background:#a33a3a}#hr-panel button.kir:hover{background:#c24848}
     #hr-panel button.sil{background:transparent;color:#888;padding:2px 6px}#hr-panel button.sil:hover{color:#e55}
     #hr-panel h3{margin:0 0 8px;padding-bottom:4px;font-size:15px;border-bottom:2px solid #c13535}
-    #hr-panel summary{cursor:pointer;font-weight:bold;background:#111518;border-radius:4px;padding:6px 8px;margin-top:6px;user-select:none}
+    #hr-panel summary{cursor:pointer;font-weight:bold;background:var(--kic-b,#244967);border-radius:4px;padding:6px 8px;margin-top:6px;user-select:none}
     #hr-panel details[open]>summary{margin-bottom:8px;background:var(--kic-b,#244967)}
     #hr-panel h4{margin:14px 0 6px;font-size:13px;color:#ccc}
-    #hr-panel input[type=text]{width:100%;box-sizing:border-box;background:#111518;color:#fff;
-      border:1px solid #2d3a40;border-radius:4px;padding:5px;font:12px monospace;margin-top:3px}
+    #hr-panel input[type=text]{width:100%;box-sizing:border-box;background:rgba(0,0,0,.3);color:#fff;
+      border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:5px;font:12px monospace;margin-top:3px}
     #hr-panel label.t{display:flex;align-items:center;gap:6px;margin-top:8px;color:#ccc}
     #hr-panel .sat{display:flex;gap:6px;margin-top:8px}#hr-panel .sat button{flex:1}
-    #hr-panel input[type=checkbox]{appearance:none;width:15px;height:15px;border-radius:3px;background:#111518;
-      border:1px solid #2d3a40;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}
+    #hr-panel input[type=checkbox]{appearance:none;width:15px;height:15px;border-radius:3px;background:rgba(0,0,0,.3);
+      border:1px solid rgba(255,255,255,.14);vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}
     #hr-panel input[type=checkbox]:checked{background:var(--kic-b,#244967);border-color:var(--kic-h,#2f5f87);
       background-image:linear-gradient(45deg,transparent 45%,#fff 45%,#fff 55%,transparent 55%)}
-    #hr-panel .sablon{display:flex;align-items:center;gap:8px;background:#111518;border-radius:4px;padding:6px;margin-top:5px}
+    #hr-panel .sablon{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border-radius:4px;padding:6px;margin-top:5px}
     #hr-panel .sablon .ad{flex:1;min-width:0}
     #hr-panel .sablon .ad b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #hr-panel .sablon .ad small{display:block;color:#777;font:10px monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #hr-panel .sablon button{padding:4px 7px}
     #hr-panel canvas{flex:none}
-    #hr-panel select{background:#111518;color:#fff;border:1px solid #2d3a40;border-radius:4px;padding:4px;font:12px "Open Sans",Arial,sans-serif}
+    #hr-panel select{background:rgba(0,0,0,.3);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:4px;font:12px "Open Sans",Arial,sans-serif}
     #hr-simge svg{width:16px;height:16px;vertical-align:middle;fill:#fff}`;
 
   // Oyuna klavye odağını geri ver (yoksa tıklayınca hareket edemiyorsun)
@@ -2055,10 +2070,10 @@
       <label style="cursor:pointer"><input type="checkbox" id="hr-aktif"> Kendi formalarımı kullan</label>
       <label class="t"><canvas width="22" height="22" id="hr-ok"></canvas> Kırmızı takım</label>
       <input type="text" id="hr-k" placeholder="/colors red 60 FFFFFF 0080FF 004080" data-enter="hr-uygula">
-      <label class="t">Desen <select id="hr-desen-k" style="flex:1">${desenListe().map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label class="t" style="display:none">Desen <select id="hr-desen-k" style="flex:1">${desenListe().map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
       <label class="t"><canvas width="22" height="22" id="hr-om"></canvas> Mavi takım</label>
       <input type="text" id="hr-m" placeholder="/colors blue 0 FFFFFF 5689E5" data-enter="hr-uygula">
-      <label class="t">Desen <select id="hr-desen-m" style="flex:1">${desenListe().map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label class="t" style="display:none">Desen <select id="hr-desen-m" style="flex:1">${desenListe().map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
       <div class="sat"><button id="hr-uygula">Uygula</button><button id="hr-ters">Ters çevir</button></div>
       <button id="hr-sablon-ac" style="width:100%;margin-top:8px">📋 Formalar (<span id="hr-sayi">0</span>)</button>
       <button id="hr-desen-galeri-ac" style="width:100%;margin-top:6px">🎨 Desenler (<span id="hr-desen-sayi">0</span>)</button>
@@ -2193,7 +2208,7 @@
   }
 
   // Sol üstte ayrı, Haxball mavisi küçük buton
-  const oyunVar = () => [...document.querySelectorAll('canvas')].some(c => c.width > 300 && c.isConnected);
+  const oyunVar = () => !!document.querySelector('.room-view, .game-view, .replay-controls-view, .settings-view, [data-kic-pen]') || (() => { const c = document.getElementById('kic-istemci'); return !!c && c.style.display !== 'none'; })() || [...document.querySelectorAll('canvas')].some(c => c.width > 300 && c.isConnected);   // odada (oyun başlamadan da) ve ayarlar açıkken menü durur
   function simgeKur() {
     if (simge || !document.body || !oyunVar()) return;
     simge = document.createElement('button');
@@ -2300,7 +2315,7 @@
     };
     const dilBtn = document.createElement('button');
     dilBtn.textContent = '🌐'; dilBtn.className = ok.className; dilBtn.id = 'kic-dil-btn'; dilBtn.__ok = ok;
-    dilBtn.style.cssText = ok.style.cssText + ';position:fixed;left:12px;bottom:12px;width:48px;height:48px;padding:0;margin:0;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2147482000';
+    dilBtn.style.cssText = 'position:fixed;left:14px;bottom:14px;width:46px;height:46px;padding:0;margin:0;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2147482000;border:0;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.45);background-image:none;outline:none;overflow:hidden;cursor:pointer;color:#fff;background-color:#244967';
     dilBtn.title = 'Language / Dil';
     let menu = null;
     const menuKapat = () => { if (menu) { menu.remove(); menu = null; } };
