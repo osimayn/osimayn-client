@@ -2259,11 +2259,8 @@
     fpsGoster(s);
   }, true);
   // "Kendi formalarımı kullan" açıkken Haxball'un "Custom team colors" ayarı kapalı, kapalıyken açık olsun
-  const hxRenkDugme = () => {
-    let b = null;
-    for (const el of document.querySelectorAll('div,button,label,span,li'))
-      if (/^\s*Custom team colors (enabled|disabled)\s*$/i.test(el.textContent)) b = el;   // en içteki eşleşme
-    return b;
+  const hxRenkDugme = () => {            // Haxball'un kendi öğesi data-hook ile bulunur (tüm sayfayı taramak oyunda takılma yapıyordu)
+    return document.querySelector('[data-hook="tvideo-teamcol"]') || null;
   };
   const hxRenkEsle = kapat => {
     const d = hxRenkDugme(); if (!d) return false;
@@ -2340,6 +2337,8 @@
     kap.append(btn, ok); document.body.appendChild(dilBtn);
   }
   function ayarDuzelt() {
+    const ayarVar = !!document.querySelector('.settings-view'), nickVar = !!document.querySelector('.choose-nickname-view');
+    if (!ayarVar && !nickVar && !document.getElementById('kic-dil-btn')) return;       // oyun sırasında hiçbir şey taranmasın
     try { nickAyarDugmesi(); } catch (e) {}
     try { const d = document.getElementById('kic-dil-btn'); if (d && !(d.__ok && d.__ok.isConnected)) d.remove(); } catch (e) {}
     for (const r of document.querySelectorAll('input[type=range]')) {
