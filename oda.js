@@ -2514,7 +2514,7 @@
     if (!oda) return;
     if (!document.getElementById('kic-hizli-css') && document.head) {
       const st = document.createElement('style'); st.id = 'kic-hizli-css';
-      st.textContent = 'html.kic-hizli .dialog{visibility:hidden!important}.kic-bk{flex:none;width:20px;height:20px;margin-left:5px;padding:0;border:0;border-radius:4px;color:#fff;font:bold 12px "Open Sans",Arial,sans-serif;line-height:20px;text-align:center;cursor:pointer}.kic-bk:hover{filter:brightness(1.25)}';
+      st.textContent = 'html.kic-hizli .dialog{visibility:hidden!important}.kic-bk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;padding:0;border:0;border-radius:3px;color:#fff;font:bold 10px \"Open Sans\",Arial,sans-serif;line-height:1;text-align:center;cursor:pointer}.kic-bk:hover{filter:brightness(1.25)}';
       document.head.appendChild(st);
     }
     for (const it of $$('.player-list-item', oda)) {
