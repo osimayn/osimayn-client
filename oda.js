@@ -220,8 +220,10 @@
   }
 
   // ---------- Kick yersen tekrar dene ----------
+  let kickTara = 0;
   setInterval(() => {
-    if (sonGirilen && Date.now() - sonGirisZamani < 60000) {
+    if (sonGirilen && Date.now() - sonGirisZamani < 60000 && Date.now() - (kickTara || 0) > 1000) {
+      kickTara = Date.now();
       const kutu = $$('div').find(d => d.children.length < 6 &&
         /You were kicked/i.test(d.textContent) && /Disconnected/i.test(d.textContent));
       if (kutu) {
@@ -421,6 +423,7 @@
   // ---------- Hep aynı takımdan gör ----------
   // Saha, çizgiler ve logo olduğu gibi kalır; sadece diskler (oyuncu, top), isimler, oklar ve kamera sağ-sol aynalanır
   const gorus = { secim: ls('kic-gorus', 'yok'), takim: null, ters: false };   // 'yok' | 'kirmizi' | 'mavi'
+  let gorusHaricDurum = false;                 // şu anki map, "hep takımda gör" istisna listesinde mi
   function tersAyarla(v) {
     if (v === gorus.ters) return;
     gorus.ters = window.__kicTers = v;
@@ -510,7 +513,7 @@
           const bosluk = (H - 2 * s.ty) * 135 / 65;                                  // üst skor + alt sohbet alanı
           s.eski = [W / h / 2 - 25, (H - bosluk) / h / 2 - 25];
           s.yeni = [W / a / 2 - 25, H / a / 2 - 25];                                 // gerçek görünen alan: şeffaf sohbetin altı da görünür sayılır (tarayıcı zoomu gibi)
-          tersAyarla(gorus.secim !== 'yok' && !!gorus.takim && gorus.takim !== gorus.secim);
+          tersAyarla(gorus.secim !== 'yok' && !!gorus.takim && gorus.takim !== gorus.secim && !gorusHaricDurum);
         }
       }
       return sc.call(this, a, b);
@@ -1320,9 +1323,10 @@
       if (el.id === 'hr-panel') el.style.maxHeight = ters ? Math.max(120, window.innerHeight * z - 50) + 'px' : '';
     }
   }
-  const zoomYenile = () => { zoomDeger = zoomOku(); zoomSabitle(); };
+  let zoomOkuSon = 0;
+  const zoomYenile = hafif => { if (!hafif || Date.now() - zoomOkuSon > 2000) { zoomOkuSon = Date.now(); zoomDeger = zoomOku(); } zoomSabitle(); };   // hafif: zamanlayıcıdan gelen çağrı, ana sürece senkron soru az sorulsun
   try { zoomDeger = zoomOku(); } catch (e) {}      // açılışta ilk çizimden önce doğru değer
-  setInterval(() => { try { zoomYenile(); } catch (e) { hataYaz('zoomsabit', e); } }, 250);
+  setInterval(() => { try { zoomYenile(true); } catch (e) { hataYaz('zoomsabit', e); } }, 500);
   window.addEventListener('resize', () => { try { zoomYenile(); } catch (e) {} });
   // Yeni pencere / öğe eklenince ilk çizimden önce uygula (sonradan boyut değişmesin)
   (function gozleZoom() {
@@ -1550,6 +1554,20 @@
     .replace(/\p{M}/gu, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}]/gu, '');
   const stadyumAdi = () => { const el = $('[data-hook="stadium-name"]'); return el ? el.textContent.trim() : ''; };
   const dizilimMi = ad => !!ad && dizilimKelime.split(',').map(k => sade(k.trim())).some(k => k && sade(ad).includes(k));
+  // "Hep şu takımda gör" bu maplerde çalışmaz (penaltı, dizilim vb.): oto rec listesinden ayrı bir liste
+  let gorusHaricKelime = ls('kic-gorus-haric', DIZILIM);
+  const gorusHaricMi = ad => !!ad && gorusHaricKelime.split(',').map(k => sade(k.trim())).some(k => k && sade(ad).includes(k));
+  setInterval(() => { try { gorusHaricDurum = gorus.secim !== 'yok' && gorusHaricMi(stadyumAdi()); } catch (e) {} }, 500);
+  function gorusHaricAyari() {
+    const kap = document.createElement('div');
+    const bas = document.createElement('div'); bas.textContent = 'Hep şu takımda gör çalışmayacak map adları (virgülle)'; bas.style.cssText = 'margin:8px 2px 6px';
+    const g = document.createElement('input'); g.type = 'text'; g.value = gorusHaricKelime;
+    g.style.cssText = 'width:100%;box-sizing:border-box;background:#111518;color:#fff;border:1px solid #2d3a40;border-radius:4px;padding:5px;font:inherit';
+    for (const ad of ['keydown', 'keyup', 'keypress']) g.addEventListener(ad, e => e.stopPropagation());
+    g.oninput = () => { gorusHaricKelime = g.value; try { localStorage.setItem('kic-gorus-haric', g.value); } catch (e) {} };
+    kap.append(bas, g);
+    return kap;
+  }
   let otoAtlanan = '';                         // rec alınmayan dizilim mapı
   let leaveZaman = 0;                          // Leave'e basıldı, onay bekleniyor
   let odaGirisT = 0;                           // odaya girildiği an: kick / dolu oda / kopma olursa rec hiç başlamasın diye birkaç sn beklenir
@@ -2282,7 +2300,7 @@
   }
   // Settings > Sound sekmesinde "Crowd" düğmesinin altına satır eklenir
   function vurusSatiri() {
-    if (document.getElementById('kic-vurus')) return;
+    if (document.getElementById('kic-vurus') || !document.querySelector('.settings-view')) return;   // bütün sayfayı sadece ayar penceresi açıkken tara
     let son = null;
     for (const el of $$('div,button,label,li')) if (/^\s*Crowd sound.{0,3}(enabled|disabled)?\s*$/i.test(el.textContent)) son = el;
     if (!son) return;
@@ -2364,6 +2382,7 @@
     bolum.genel.appendChild(klasorAyari());
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
     bolum.video.appendChild(gorusSatiri());
+    bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());
     bolum.video.appendChild(klipKaliteAyari());
     const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:#9ab';
