@@ -697,13 +697,16 @@
     if (els.length || Date.now() - skorTaramaZamani < 3000 || !oyunVar()) return els;
     // .teamicon bulunamadıysa: orijinal takım rengindeki küçük kareleri ara
     skorTaramaZamani = Date.now();
-    for (const el of document.body.getElementsByTagName('*')) {
+    const kok = document.querySelector('.game-state-view') || document.querySelector('.game-view');
+    if (!kok) return els;                      // skor çubuğu yoksa (lobi, liste) bütün sayfayı gezme
+    for (const el of kok.getElementsByTagName('*')) {
       if (el.closest('#hr-panel, #hr-pencere, #hr-simge')) continue;
       const w = el.offsetWidth, h = el.offsetHeight;
       if (w < 8 || w > 48 || h < 8 || h > 48) continue;
       const t = ORJ_RENK[getComputedStyle(el).backgroundColor];
       if (t) { el.dataset.hrTakim = t; els.push(el); }
     }
+    if (!els.length) skorTaramaZamani = Date.now() + 7000;     // bulunamadıysa 10 sn sonra tekrar dene (yer çizimi zorlayan pahalı tarama)
     return els;
   }
 
