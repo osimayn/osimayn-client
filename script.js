@@ -2212,9 +2212,9 @@
 
   // Sol üstte ayrı, Haxball mavisi küçük buton
   const oyunVar = () => !!document.querySelector('.room-view, .game-view, .replay-controls-view, .settings-view, [data-kic-pen]') || (() => { const c = document.getElementById('kic-istemci'); return !!c && c.style.display !== 'none'; })() || [...document.querySelectorAll('canvas')].some(c => c.width > 300 && c.isConnected);   // odada (oyun başlamadan da) ve ayarlar açıkken menü durur
-  const oyunIframeVar = () => window === window.top && [...document.querySelectorAll('iframe')].some(f => /haxball\.com/i.test(f.src || ''));
+  const haxUi = () => !!document.querySelector('[class*="-view"], .dialog');   // Haxball ekranı (oda listesi, nick, oda, ayarlar...) bu sayfada var mı
   function simgeKur() {
-    if (simge || !document.body || oyunIframeVar()) return;    // hep görünür; sadece üst sayfada (oyun iframe'i varken) çift buton olmasın
+    if (simge || !document.body || !haxUi()) return;           // Haxball arayüzü olan sayfada her ekranda görünür
     simge = document.createElement('button');
     simge.id = 'hr-simge';
     simge.title = 'Menü';
@@ -2399,7 +2399,7 @@
     if (!simge) return;
     const v = oyunVar();
     if (v && ayar.hxSync !== !ayar.aktif && !setInterval.kicIlk) { setInterval.kicIlk = 1; setTimeout(() => hxRenkGizli(ayar.aktif), 1500); }
-    simge.style.display = oyunIframeVar() ? 'none' : '';      // Menü butonu her ekranda hep görünür
+    simge.style.display = haxUi() ? '' : 'none';              // Menü butonu her Haxball ekranında görünür
   }, 1000);
 
   // Reklam alanı: üst sayfada Haxball dışı iframe'leri ve oyunun sağındaki boş sütunu kaldır
