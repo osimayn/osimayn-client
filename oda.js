@@ -1035,7 +1035,9 @@
   }
   const TEMA_SEC = '*';
   const ATLA = /^(TR|TD|TBODY|THEAD|TFOOT|SCRIPT|STYLE|LINK|META|HEAD|HTML|BODY|CANVAS|IMG|SVG|PATH|IFRAME|OPTION|BR)$/;
+  function secAcik() { const a = document.activeElement; return !!a && a.tagName === 'SELECT'; }   // açılır liste açıkken sayfaya dokunma (yoksa liste hemen kapanır)
   function temaRenkle(kok = document) {
+    if (secAcik()) return;
     if (kok === document) { try { listeBasligi(); } catch (e) {} }
     const t = TEMALAR[temaNo], aktif = t && t[1];
     const liste = kok.querySelectorAll(TEMA_SEC);
@@ -1126,6 +1128,7 @@
     if (st.textContent !== css) st.textContent = css;
   }
   function chatArka() {
+    if (secAcik()) return;
     for (const el of $$('.chatbox-view, .chatbox-view *')) {
       if (el.tagName === 'CANVAS' || el.tagName === 'IMG' || el.tagName === 'INPUT') continue;
       if (el.closest('.autocompletebox, [class*="autocomplete"]')) continue;      // # ve @ ile açılan oyuncu listesi hep net görünür
@@ -1157,6 +1160,7 @@
 
   setInterval(() => {
     try {
+      if (secAcik()) return;
       zoomUygula(); chatUygula();
       if (chatOp === null) return;
       chatArka();
@@ -1705,7 +1709,7 @@
     const g = () => { const mn = +r.min || 0, mx = +r.max || 1; r.style.setProperty('--p', Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'); };
     r.addEventListener('input', g); g();
   }
-  setInterval(() => { for (const r of document.querySelectorAll('input[type=range]:not(.kic-sl)')) { try { kicSl(r); } catch (e) {} }   // menüdeki ve Haxball'ın kendi çubukları da aynı görünsün
+  setInterval(() => { if (secAcik()) return; for (const r of document.querySelectorAll('input[type=range]:not(.kic-sl)')) { try { kicSl(r); } catch (e) {} }   // menüdeki ve Haxball'ın kendi çubukları da aynı görünsün
     for (const r of document.querySelectorAll('input.kic-sl')) { const mn = +r.min || 0, mx = +r.max || 1, p = Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'; if (r.style.getPropertyValue('--p') !== p) r.style.setProperty('--p', p); } }, 500);
 
   // ---------- Gol yazısı ("Red Scores!") ve gol sesleri ----------
@@ -2389,6 +2393,7 @@
   let sekmeSon = null;
   // Settings penceresinin en üstüne "Settings | Client" seçimi: Settings = Haxball'ın kendi ayarları, Client = client ayarları
   function istemciSekmesiEkle() {
+    if (secAcik()) return;
     const ekliMi = t => t.previousElementSibling && t.previousElementSibling.dataset.kicUst;
     if (sekmeSon && sekmeSon.isConnected && ekliMi(sekmeSon)) return;   // duruyorsa tarama yok
     const sound = $$('button').find(b => b.textContent.trim() === 'Sound' && b.parentElement && b.parentElement.textContent.includes('Video'));
@@ -2459,6 +2464,7 @@
   // Ayarlar açıkken nick kutusu yukarı alınır, ayar penceresi onun altına yerleşir; kapanınca ikisi de eski yerine döner
   let nickKutu = null, nickEski = '';
   function nickYerlestir() {
+    if (secAcik()) return;
     const p = istemciPenceresi; if (!p) return;
     const k = p.style.display !== 'none' ? $('.choose-nickname-view > *') : null;
     if (nickKutu && nickKutu !== k) { nickKutu.style.cssText = nickEski; nickKutu = null; }

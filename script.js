@@ -2336,7 +2336,9 @@
     ok.parentElement.insertBefore(kap, ok);
     kap.append(btn, ok); document.body.appendChild(dilBtn);
   }
+  function secAcik() { const a = document.activeElement; return !!a && a.tagName === 'SELECT'; }   // açılır liste açıkken sayfaya dokunma (yoksa liste hemen kapanır)
   function ayarDuzelt() {
+    if (secAcik()) return;
     const ayarVar = !!document.querySelector('.settings-view'), nickVar = !!document.querySelector('.choose-nickname-view');
     if (!ayarVar && !nickVar && !document.getElementById('kic-dil-btn')) return;       // oyun sırasında hiçbir şey taranmasın
     try { nickAyarDugmesi(); } catch (e) {}
@@ -2382,6 +2384,14 @@
     else if (!ayarDuzelt.t) ayarDuzelt.t = setTimeout(() => { ayarDuzelt.t = 0; ayarDuzelt.son = performance.now(); try { ayarDuzelt(); } catch (e) {} }, 40 - d);
   }).observe(document, { childList: true, subtree: true });
 
+  // Açılır listeler (select) koyu temada: varsayılan gri/beyaz arka plan yerine koyu
+  (function selCss() {
+    if (document.getElementById('kic-sec-css')) return;
+    if (!document.head) return void setTimeout(selCss, 50);
+    const st = document.createElement('style'); st.id = 'kic-sec-css';
+    st.textContent = 'select{color-scheme:dark}select option,select optgroup{background-color:#12151c;color:#fff}select option:disabled{color:#777}';
+    document.head.appendChild(st);
+  })();
   setInterval(ayarDuzelt, 700);
   setInterval(() => {
     simgeKur();
