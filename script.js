@@ -2209,8 +2209,9 @@
 
   // Sol üstte ayrı, Haxball mavisi küçük buton
   const oyunVar = () => !!document.querySelector('.room-view, .game-view, .replay-controls-view, .settings-view, [data-kic-pen]') || (() => { const c = document.getElementById('kic-istemci'); return !!c && c.style.display !== 'none'; })() || [...document.querySelectorAll('canvas')].some(c => c.width > 300 && c.isConnected);   // odada (oyun başlamadan da) ve ayarlar açıkken menü durur
+  const oyunIframeVar = () => window === window.top && [...document.querySelectorAll('iframe')].some(f => /haxball\.com/i.test(f.src || ''));
   function simgeKur() {
-    if (simge || !document.body || !oyunVar()) return;
+    if (simge || !document.body || oyunIframeVar()) return;    // hep görünür; sadece üst sayfada (oyun iframe'i varken) çift buton olmasın
     simge = document.createElement('button');
     simge.id = 'hr-simge';
     simge.title = 'Menü';
@@ -2223,9 +2224,6 @@
     simge.onmouseleave = () => { simge.style.background = '#244967'; };
     document.body.appendChild(simge);
     simge.addEventListener('mousedown', e => e.preventDefault());
-    // Odadan çıkınca buton beklemeden hemen kaybolsun
-    new MutationObserver(() => { if (simge.style.display !== 'none' && !oyunVar()) { simge.style.display = 'none'; kapatHepsi(); } })
-      .observe(document.body, { childList: true, subtree: true });
     simge.onclick = e => {
       e.stopPropagation();
       panelKur();
@@ -2398,8 +2396,7 @@
     if (!simge) return;
     const v = oyunVar();
     if (v && ayar.hxSync !== !ayar.aktif && !setInterval.kicIlk) { setInterval.kicIlk = 1; setTimeout(() => hxRenkGizli(ayar.aktif), 1500); }
-    simge.style.display = v ? '' : 'none';
-    if (!v) kapatHepsi();
+    simge.style.display = oyunIframeVar() ? 'none' : '';      // Menü butonu her ekranda hep görünür
   }, 1000);
 
   // Reklam alanı: üst sayfada Haxball dışı iframe'leri ve oyunun sağındaki boş sütunu kaldır
