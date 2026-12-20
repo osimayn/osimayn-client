@@ -281,7 +281,7 @@
   setInterval(() => {
     try {
       const ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;   // SELECT: açık listenin odağını çalma, yoksa liste kapanır
       const ok = $$('button').find(b => b.textContent.trim() === 'Ok' && b.offsetParent !== null);
       const girdi = ok && $('input[type="text"], input:not([type])', ok.closest('.dialog') || ok.parentElement.parentElement || document);
       if (girdi && girdi.offsetParent !== null) { window.focus(); girdi.focus(); }
