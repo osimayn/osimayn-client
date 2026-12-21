@@ -2345,7 +2345,7 @@
     const bolum = {}, kbar = document.createElement('div'), govde = document.createElement('div');
     if (taban) kbar.className = taban.kap;
     else kbar.style.cssText = 'text-align:center;margin:2px 0 10px';
-    kbar.style.cssText += ';display:flex;flex-wrap:wrap;justify-content:center;gap:4px;overflow:visible';       // 6 sekme sığmazsa alt satıra geçsin, kesilmesin
+    kbar.style.cssText += ';display:flex;flex-wrap:wrap;justify-content:center;gap:3px;overflow:visible';       // 6 sekme sığmazsa alt satıra geçsin, kesilmesin
     govde.setAttribute('data-kic-kaydir', '1'); govde.style.cssText = 'overflow-y:auto;overflow-x:hidden;padding-right:6px';
     for (const [k] of KAT) { bolum[k] = document.createElement('div'); govde.appendChild(bolum[k]); }
     const kbtn = {};
@@ -2355,8 +2355,8 @@
     };
     for (const [k, ad] of KAT) {
       const b = document.createElement('button'); b.textContent = ad; kbtn[k] = b;
-      if (taban) { b.className = taban.btn; b.style.cssText = 'padding-left:10px;padding-right:10px;margin:0'; }
-      else b.style.cssText = 'color:#fff;border:0;border-radius:4px;margin:0;padding:6px 12px;cursor:pointer;font:bold 14px "Open Sans",Arial,sans-serif';
+      if (taban) { b.className = taban.btn; b.style.cssText = 'padding:5px 8px;margin:0;font-size:13px;flex:none'; }
+      else b.style.cssText = 'color:#fff;border:0;border-radius:4px;margin:0;padding:5px 8px;cursor:pointer;font:bold 13px "Open Sans",Arial,sans-serif';
       b.onclick = () => kSec(k); kbar.appendChild(b);
     }
     kap.append(kbar, govde);
