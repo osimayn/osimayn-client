@@ -2401,6 +2401,16 @@
     };
     kaydirSatir('Avatar opaklığı', 'kic-av-opak', 10, 100, 100);
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
+    // vuruş çemberi rengi
+    {
+      const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 2px;user-select:none';
+      const yz = document.createElement('span'); yz.textContent = 'Vuruş çemberi'; yz.style.cssText = 'flex:0 0 100px;white-space:nowrap';
+      const re = document.createElement('input'); re.type = 'color'; re.value = cemberRenk || '#ffffff'; re.style.cssText = 'flex:1;min-width:0;height:30px;padding:2px;background:rgba(0,0,0,.35);border:1px solid #fff4;border-radius:4px;cursor:pointer';
+      const sf = document.createElement('button'); sf.textContent = 'Beyaz'; sf.dataset.kicSw = 1; sf.style.cssText = 'flex:none;background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font:inherit';
+      re.oninput = () => cemberYaz(re.value.toLowerCase() === '#ffffff' ? '' : re.value);
+      sf.onclick = () => { re.value = '#ffffff'; cemberYaz(''); };
+      d.append(yz, re, sf); bolum.detay.appendChild(d);
+    }
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
     bolum.video.appendChild(gorusSatiri());
@@ -2564,7 +2574,10 @@
       st.textContent = 'html.kic-hizli .dialog{visibility:hidden!important}.kic-bk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;padding:0;border:0;border-radius:3px;color:#fff;font:bold 10px \"Open Sans\",Arial,sans-serif;line-height:1;text-align:center;cursor:pointer}.kic-bk:hover{filter:brightness(1.25)}';
       document.head.appendChild(st);
     }
+    let ben = ''; try { ben = (localStorage.getItem('player_name') || '').trim(); } catch (e) {}
     for (const it of $$('.player-list-item', oda)) {
+      const nm = it.querySelector('[data-hook="name"]');
+      if (ben && nm && (nm.textContent || '').trim() === ben) { for (const e of $$('.kic-bk', it)) e.remove(); continue; }   // kendimizi atamayız
       if (it.querySelector('.kic-bk')) continue;
       for (const [yazi, renk, ban, ipucu] of [['B', '#d33a3a', true, 'Banla'], ['K', '#2b6cd0', false, 'Kickle']]) {
         const b = document.createElement('button'); b.className = 'kic-bk'; b.textContent = yazi; b.title = ipucu; b.dataset.kicSw = 1; b.style.background = renk;
@@ -2575,6 +2588,24 @@
     }
   }
   setInterval(() => { try { hizliDugmeler(); } catch (e) { hataYaz('hizli', e); } }, 400);
+
+  // ---------- Vuruş çemberi rengi: tuşa basınca oyuncunun çevresi beyaz olur, istenen renge çevrilir ----------
+  // Haxball bu çizgiyi strokeStyle = "white" ile çizer; yalnızca bu tam değer değiştirilir (normal çizim maliyeti ihmal edilir)
+  let cemberRenk = ls('kic-cember', ''), cemberKuruldu = false;
+  const cemberYaz = v => { cemberRenk = /^#[0-9a-f]{6}$/i.test(v) ? v : ''; try { localStorage.setItem('kic-cember', cemberRenk); } catch (e) {} if (cemberRenk) cemberKur(); };
+  function cemberKur() {
+    if (cemberKuruldu) return; cemberKuruldu = true;
+    const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'strokeStyle'), st = P.stroke;
+    if (!d || !d.set) return;
+    Object.defineProperty(P, 'strokeStyle', { configurable: true, enumerable: true, get: d.get, set: function (v) {
+      if (cemberRenk && v === 'white') { d.set.call(this, cemberRenk); this.__kw = 1; } else { d.set.call(this, v); if (this.__kw) this.__kw = 0; }
+    } });
+    P.stroke = function () {
+      if (this.__kw && this.globalAlpha < 1) { d.set.call(this, 'white'); const r = st.apply(this, arguments); d.set.call(this, cemberRenk || 'white'); return r; }   // soluk beyaz halka (alfa < 1) değişmez
+      return st.apply(this, arguments);
+    };
+  }
+  if (cemberRenk) cemberKur();
 
   // ---------- Favori odalar ----------
   // Create Room'un altında "Favori ekle" ve "Favori odalar" butonları; Favori odalar'a basınca listede sadece favoriler kalır
