@@ -2341,10 +2341,11 @@
     const kap = document.createElement('div');
     kap.style.cssText = 'padding:6px 4px;font-size:14px';
     // Haxball ayarları gibi alt kategoriler
-    const KAT = [['genel', 'Genel'], ['input', 'Input'], ['video', 'Video'], ['gol', 'Gol'], ['tema', 'Tema'], ['detay', 'Detaylar']];
+    const KAT = [['genel', 'Genel'], ['input', 'Input'], ['video', 'Video'], ['gol', 'Gol'], ['tema', 'Tema'], ['detay', 'Detay']];
     const bolum = {}, kbar = document.createElement('div'), govde = document.createElement('div');
     if (taban) kbar.className = taban.kap;
     else kbar.style.cssText = 'text-align:center;margin:2px 0 10px';
+    kbar.style.cssText += ';display:flex;flex-wrap:wrap;justify-content:center;gap:4px;overflow:visible';       // 6 sekme sığmazsa alt satıra geçsin, kesilmesin
     govde.setAttribute('data-kic-kaydir', '1'); govde.style.cssText = 'overflow-y:auto;overflow-x:hidden;padding-right:6px';
     for (const [k] of KAT) { bolum[k] = document.createElement('div'); govde.appendChild(bolum[k]); }
     const kbtn = {};
@@ -2354,8 +2355,8 @@
     };
     for (const [k, ad] of KAT) {
       const b = document.createElement('button'); b.textContent = ad; kbtn[k] = b;
-      if (taban) b.className = taban.btn;
-      else b.style.cssText = 'color:#fff;border:0;border-radius:4px;margin:0 1px;padding:6px 14px;cursor:pointer;font:bold 14px "Open Sans",Arial,sans-serif';
+      if (taban) { b.className = taban.btn; b.style.cssText = 'padding-left:10px;padding-right:10px;margin:0'; }
+      else b.style.cssText = 'color:#fff;border:0;border-radius:4px;margin:0;padding:6px 12px;cursor:pointer;font:bold 14px "Open Sans",Arial,sans-serif';
       b.onclick = () => kSec(k); kbar.appendChild(b);
     }
     kap.append(kbar, govde);
@@ -2383,9 +2384,9 @@
     bolum.detay.appendChild(klasorAyari());
     const kaydirSatir = (yazi, anahtar, min, max, varsayilan) => {
       const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 2px;user-select:none';
-      const yz = document.createElement('span'); yz.textContent = yazi; yz.style.cssText = 'flex:0 0 150px';
-      const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = 5; r.style.flex = '1';
-      const sv = document.createElement('span'); sv.style.cssText = 'width:44px;text-align:right';
+      const yz = document.createElement('span'); yz.textContent = yazi; yz.style.cssText = 'flex:0 0 100px;white-space:nowrap';
+      const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = 5; r.style.cssText = 'flex:1;min-width:0';
+      const sv = document.createElement('span'); sv.style.cssText = 'flex:none;width:40px;text-align:right';
       let v = varsayilan; try { const n = parseFloat(localStorage.getItem(anahtar)); if (isFinite(n)) v = Math.min(max, Math.max(min, n)); } catch (e) {}
       r.value = v; sv.textContent = v + '%';
       let bekle = 0;
@@ -2394,7 +2395,7 @@
         if (!bekle) bekle = requestAnimationFrame(() => { bekle = 0; window.dispatchEvent(new Event('kic-avatar')); });
       };
       r.onkeydown = e => e.stopPropagation();
-      const sifir = document.createElement('button'); sifir.textContent = 'Sıfırla'; sifir.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit';
+      const sifir = document.createElement('button'); sifir.textContent = 'Sıfırla'; sifir.style.cssText = 'flex:none;background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font:inherit';
       sifir.onclick = () => { r.value = varsayilan; r.oninput(); };
       d.append(yz, r, sv, sifir); bolum.detay.appendChild(d);
     };

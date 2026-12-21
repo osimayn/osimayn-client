@@ -2431,7 +2431,9 @@
     if (!simge) return;
     const v = oyunVar();
     if (v && ayar.hxSync !== !ayar.aktif && !setInterval.kicIlk) { setInterval.kicIlk = 1; setTimeout(() => hxRenkGizli(ayar.aktif), 1500); }
-    simge.style.display = haxUi() ? '' : 'none';              // Menü butonu her Haxball ekranında görünür
+    // Menü butonu her Haxball ekranında görünür (başka bir stil gizleyemesin diye !important)
+    for (const [k, v] of [['display', haxUi() ? 'inline-block' : 'none'], ['visibility', 'visible'], ['opacity', '1']]) simge.style.setProperty(k, v, 'important');
+    if (simge.parentNode !== document.body && document.body) document.body.appendChild(simge);
   }, 1000);
 
   // Reklam alanı: üst sayfada Haxball dışı iframe'leri ve oyunun sağındaki boş sütunu kaldır
