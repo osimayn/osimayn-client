@@ -2341,7 +2341,7 @@
     const kap = document.createElement('div');
     kap.style.cssText = 'padding:6px 4px;font-size:14px';
     // Haxball ayarları gibi alt kategoriler
-    const KAT = [['genel', 'Genel'], ['input', 'Input'], ['video', 'Video'], ['gol', 'Gol'], ['tema', 'Tema']];
+    const KAT = [['genel', 'Genel'], ['input', 'Input'], ['video', 'Video'], ['gol', 'Gol'], ['tema', 'Tema'], ['detay', 'Detaylar']];
     const bolum = {}, kbar = document.createElement('div'), govde = document.createElement('div');
     if (taban) kbar.className = taban.kap;
     else kbar.style.cssText = 'text-align:center;margin:2px 0 10px';
@@ -2360,14 +2360,14 @@
     }
     kap.append(kbar, govde);
     const kaydetAyar = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} };
-    const satir = (yazi, al, koy) => {
+    const satir = (yazi, al, koy, hedef = bolum.genel) => {
       const d = document.createElement('div');
       d.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 2px;cursor:pointer;user-select:none';
       const ik = document.createElement('span'); ik.style.cssText = 'width:16px;text-align:center';
       const yz = document.createElement('span'); yz.textContent = yazi;
       const ciz = () => { ik.textContent = al() ? '✔' : '✖'; };
       d.onclick = () => { koy(!al()); ciz(); };
-      ciz(); d.append(ik, yz); bolum.genel.appendChild(d);
+      ciz(); d.append(ik, yz); hedef.appendChild(d);
     };
     satir('Show empty filtresini hep kapalı tut', () => emptyKapali, v => { emptyKapali = v; kaydetAyar('hx-fe', v); });
     satir('Show locked filtresini hep kapalı tut', () => passKapali, v => { passKapali = v; kaydetAyar('hx-fp', v); });
@@ -2379,8 +2379,29 @@
     bolum.input.appendChild(makroAyari());
     bolum.input.appendChild(sohbetKisayollari());
     bolum.genel.appendChild(dizilimAyari());
-    bolum.genel.appendChild(klasorAyari());
-    satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} });
+    // ---- Detaylar sekmesi ----
+    bolum.detay.appendChild(klasorAyari());
+    const kaydirSatir = (yazi, anahtar, min, max, varsayilan) => {
+      const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 2px;user-select:none';
+      const yz = document.createElement('span'); yz.textContent = yazi; yz.style.cssText = 'flex:0 0 150px';
+      const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = 5; r.style.flex = '1';
+      const sv = document.createElement('span'); sv.style.cssText = 'width:44px;text-align:right';
+      let v = varsayilan; try { const n = parseFloat(localStorage.getItem(anahtar)); if (isFinite(n)) v = Math.min(max, Math.max(min, n)); } catch (e) {}
+      r.value = v; sv.textContent = v + '%';
+      let bekle = 0;
+      r.oninput = () => {
+        sv.textContent = r.value + '%'; try { localStorage.setItem(anahtar, r.value); } catch (e) {}
+        if (!bekle) bekle = requestAnimationFrame(() => { bekle = 0; window.dispatchEvent(new Event('kic-avatar')); });
+      };
+      r.onkeydown = e => e.stopPropagation();
+      const sifir = document.createElement('button'); sifir.textContent = 'Sıfırla'; sifir.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit';
+      sifir.onclick = () => { r.value = varsayilan; r.oninput(); };
+      d.append(yz, r, sv, sifir); bolum.detay.appendChild(d);
+    };
+    kaydirSatir('Avatar opaklığı', 'kic-av-opak', 10, 100, 100);
+    kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
+    satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
+    satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());

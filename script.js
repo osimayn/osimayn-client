@@ -160,6 +160,23 @@
   const numaraOku = () => { try { numaraGizli = localStorage.getItem('kic-numara') === '1'; } catch (e) {} };
   numaraOku();
   window.addEventListener('kic-numara', () => { numaraOku(); hepsiniBoya(); });
+  // Client > Detaylar: avatar opaklığı (%10-100), avatar boyutu (%50-200), duraklayınca ekran solmasın
+  let avOpak = 1, avBoyut = 1, solmaEngel = false;
+  const avOku = () => {
+    try {
+      const g = (k, v) => { const n = parseFloat(localStorage.getItem(k)); return isFinite(n) && n > 0 ? n : v; };
+      avOpak = Math.min(1, Math.max(0.1, g('kic-av-opak', 100) / 100));
+      avBoyut = Math.min(2, Math.max(0.5, g('kic-av-boyut', 100) / 100));
+      solmaEngel = localStorage.getItem('kic-solma') === '1';
+      let st = document.getElementById('kic-solma-css');
+      if (solmaEngel && !st) { st = document.createElement('style'); st.id = 'kic-solma-css'; st.textContent = 'canvas{filter:none!important}'; (document.head || document.documentElement).appendChild(st); }
+      else if (!solmaEngel && st) st.remove();
+    } catch (e) {}
+  };
+  avOku();
+  window.addEventListener('kic-avatar', () => { avOku(); hepsiniBoya(); });
+  const fontOlcek = f => avBoyut === 1 ? f : String(f).replace(/(\d+(?:\.\d+)?)px/, (m, n) => (+n * avBoyut) + 'px');
+  const avatarDegisik = () => avOpak !== 1 || avBoyut !== 1;
 
   const kitMi = c => c && !c.isConnected && c.width === c.height && c.width >= 16 && c.width <= 256;
 
@@ -486,6 +503,19 @@
     boyaniyor = false;
   }
 
+  // Avatar yazılarını seçilen opaklık ve boyutla çizer (renk verilmezse oyunun kendi rengi)
+  function avatarYaz(ctx, k, renk) {
+    ctx.save(); ctx.globalAlpha = avOpak;
+    for (const y of k.yazilar) {
+      ctx.setTransform(y.t);
+      ctx.font = fontOlcek(y.font); ctx.textAlign = y.align; ctx.textBaseline = y.base; ctx.lineWidth = y.lw * avBoyut;
+      const yr = renk || y.renk;
+      if (y.tur === 'fill') { ctx.fillStyle = yr; orj.fillText.apply(ctx, y.args); }
+      else { ctx.strokeStyle = yr; orj.strokeText.apply(ctx, y.args); }
+    }
+    ctx.restore();
+  }
+
   function boya(c, k) {
     k.surum = (k.surum || 0) + 1;     // desenler yenilensin
     const foto = k.isim && fotoResmi(k.isim);
@@ -502,6 +532,14 @@
     }
     const takim = takimBul(k.anahtar);
     if (!ayar.aktif || !takim) {        // kapalıysa orijinal formaya dön
+      if (!numaraGizli && avatarDegisik() && k.yazisiz && k.yazilar.length) {      // orijinal forma + ayarlanmış avatar yazısı
+        const ctx = c.getContext('2d');
+        boyaniyor = true; ctx.save();
+        ctx.putImageData(k.yazisiz, 0, 0);
+        avatarYaz(ctx, k, null);
+        ctx.restore(); boyaniyor = false;
+        return;
+      }
       const hali = (numaraGizli && k.yazisiz) || k.orijinal;
       if (hali) c.getContext('2d').putImageData(hali, 0, 0);
       return;
@@ -515,13 +553,7 @@
     // Haxball gibi: ortadan döndür, renkleri yan yana şerit olarak çiz
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     seritCiz(ctx, W, forma, takim === 'kirmizi' ? ayar.desenK : ayar.desenM);
-    for (const y of numaraGizli ? [] : k.yazilar) {
-      ctx.setTransform(y.t);
-      ctx.font = y.font; ctx.textAlign = y.align; ctx.textBaseline = y.base; ctx.lineWidth = y.lw;
-      const yr = forma.yazi;
-      if (y.tur === 'fill') { ctx.fillStyle = yr; orj.fillText.apply(ctx, y.args); }
-      else { ctx.strokeStyle = yr; orj.strokeText.apply(ctx, y.args); }
-    }
+    if (!numaraGizli) avatarYaz(ctx, k, forma.yazi);
     ctx.restore();
     boyaniyor = false;
   }
