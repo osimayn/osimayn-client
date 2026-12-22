@@ -104,6 +104,7 @@
     const simdi = performance.now();
     if (simdi - (sayacBul.son || 0) < 500) return null;   // bulunamazsa her 15 ms'de değil, yarım saniyede bir ara
     sayacBul.son = simdi;
+    if (!$('.roomlist-view')) return null;               // oda listesi ekranında değilsek tüm sayfayı tarama
     sayacEl = $$('span, div, p').find(e =>
       e.children.length === 0 && /^\d+\s+players?\s+in\s+\d+\s+rooms?$/i.test(e.textContent.trim())) || null;
     return sayacEl;
@@ -561,14 +562,33 @@
 
   // Takım: oda menüsündeki Red / Blue listelerinde kendi nickini arar.
   // Haxball listeleri sadece menü açıkken güncellediği için menü kısa süre görünmez açılır.
-  let yoklama = 0;
+  let yoklama = 0, takimBilindi = false, takimLog = null;
+  // Takım değişince Haxball sohbete "NICK was moved to Red/Blue/Spectators" yazar: menüyü açmadan buradan izlenir
+  setInterval(() => {
+    try {
+      if (gorus.secim === 'yok') return;
+      const log = $('.chatbox-view [data-hook="log"]');
+      if (!log || log === takimLog) return;
+      takimLog = log;
+      new MutationObserver(ms => {
+        const ad = ls('player_name', '');
+        for (const mu of ms) for (const n of mu.addedNodes) {
+          const t = n.textContent || '';
+          if (!ad || !t.startsWith(ad + ' was moved to ')) continue;
+          const s = t.slice(ad.length + 14);
+          gorus.takim = /^Red/.test(s) ? 'kirmizi' : /^Blue/.test(s) ? 'mavi' : null;
+          takimBilindi = true;
+        }
+      }).observe(log, { childList: true });
+    } catch (e) {}
+  }, 1000);
   const takimOku = () => {
     const ad = ls('player_name', '');
     const var_ = sinif => $$(`.player-list-view.${sinif} [data-hook="name"]`).some(el => el.textContent === ad);
     return var_('t-red') ? 'kirmizi' : var_('t-blue') ? 'mavi' : null;
   };
   // liste henüz boşsa eski bilgi korunur (yoksa görüntü bir anlığına geri döner)
-  const takimGuncelle = () => { if ($$('.player-list-view [data-hook="name"]').length) gorus.takim = takimOku(); };
+  const takimGuncelle = () => { if ($$('.player-list-view [data-hook="name"]').length) { gorus.takim = takimOku(); takimBilindi = true; } };
   function yoklamaBitir(kapat) {
     clearTimeout(yoklama); yoklama = 0;
     const m = menuBul();
@@ -577,10 +597,11 @@
   }
   function takimYokla() {
     if (yoklama) return;
-    if (gorus.secim === 'yok') { gorus.takim = null; return; }
+    if (gorus.secim === 'yok') { gorus.takim = null; takimBilindi = false; return; }
+    if (takimBilindi) return;        // odaya girince bir kez yoklanır; sonrası sohbetteki 'was moved to' satırlarından izlenir
     if ($('.room-view')) { takimGuncelle(); return; }       // menü zaten açık
     const m = menuBul(), oyun = $('.game-view');
-    if (!m || !oyun) { gorus.takim = null; return; }                 // odada değiliz
+    if (!m || !oyun) { gorus.takim = null; takimBilindi = false; return; }                 // odada değiliz (çıkınca bir sonraki odada yeniden yoklanır)
     if (!document.getElementById('kic-yoklama-stil')) {
       const st = document.createElement('style'); st.id = 'kic-yoklama-stil';
       st.textContent = 'html.kic-yoklama .room-view{visibility:hidden!important}';
@@ -959,6 +980,7 @@
     if (tipSon && tipSon.isConnected) return;               // kutu duruyorsa hiç tarama
     const simdi = performance.now();
     if (simdi - tipAra < 2000) return; tipAra = simdi;       // yoksa 2 sn'de bir ara
+    if (!$('.roomlist-view')) return;                       // oda listesi yoksa tüm sayfayı tarama
     const tip = $$('p,div,span').find(e => e.children.length === 0 && /^Tip:/i.test(e.textContent.trim()));
     if (!tip || tip.dataset.kicLink) return;
     tip.dataset.kicLink = 1;
@@ -2382,7 +2404,9 @@
     const kbtn = {};
     const kSec = k => {
       try { localStorage.setItem('kic-kat', k); } catch (e) {}
+      for (const r of bolum[k].querySelectorAll('input[type=range]:not(.kic-sl)')) { try { kicSl(r); } catch (e) {} }   // çubuklar sekme açılırken hemen biçimlensin
       for (const [a] of KAT) { bolum[a].style.display = a === k ? 'block' : 'none'; kbtn[a].classList.toggle('selected', a === k); if (!taban) kbtn[a].style.outline = a === k ? '2px solid #fff' : 'none'; }
+      try { kaydirmaBoyu(govde); } catch (e) {}       // yükseklik sekme değişince hemen hesaplanır (sonradan zıplamasın)
     };
     for (const [k, ad] of KAT) {
       const b = document.createElement('button'); b.textContent = ad; kbtn[k] = b;
