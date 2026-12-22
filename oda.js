@@ -952,7 +952,20 @@
     }
     return gorunen;
   }
-  setInterval(() => { try { if (odaSuz.aktif) odaSuzUygula(); } catch (e) {} }, 500);       // oyun listeyi yenileyince süzme sürer
+  // Oyun listeyi yenileyince (satırlar yeniden çizilir) süzme, ekrana çizilmeden önce hemen uygulanır: titreme/zıplama olmaz
+  let suzGoz = null, suzKap = null;
+  setInterval(() => {
+    try {
+      if (!odaSuz.aktif) { if (suzGoz) { suzGoz.disconnect(); suzGoz = suzKap = null; } return; }
+      const rows = satirlar(), kap = rows.length ? rows[0].parentNode : null;
+      if (kap && kap !== suzKap) {
+        if (suzGoz) suzGoz.disconnect();
+        suzKap = kap; suzGoz = new MutationObserver(() => { try { odaSuzUygula(); } catch (e) {} });
+        suzGoz.observe(kap, { childList: true, subtree: true, characterData: true });
+      }
+      odaSuzUygula();
+    } catch (e) {}
+  }, 500);       // oyun listeyi yenileyince süzme sürer
   let tipSon = null, tipAra = 0;
   function linkKutusu() {
     if (tipSon && tipSon.isConnected) return;               // kutu duruyorsa hiç tarama
