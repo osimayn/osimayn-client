@@ -935,6 +935,24 @@
     if (!url) url = 'https://www.haxball.com/play?c=' + encodeURIComponent(deger);   // sadece oda kodu yazıldıysa
     try { window.top.location.href = url; } catch (e) { location.href = url; }
   }
+  // Oda adı arama: link kutusuna link/kod değil bir şey yazılırsa listede adı içeren odalar kalır (Türkçe harf farkı gözetilmez)
+  const odaLinkiMi = v => /:\/\/|haxball\.com/i.test(v);
+  const katla = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/i̇/g, 'i');
+  const odaSuz = { aktif: ls('kic-odaara', '0') === '1' };
+  function odaSuzUygula() {
+    const girdi = tipSon && tipSon.isConnected ? tipSon.querySelector('input') : null;
+    const rows = satirlar(), gorunen = [];
+    const v = girdi && odaSuz.aktif ? girdi.value.trim() : '';
+    if (!odaSuz.aktif && odaSuz.temiz) { odaSuz.temiz = false; for (const tr of rows) tr.style.display = ''; }
+    const q = v && !odaLinkiMi(v) ? katla(v) : '';
+    for (const tr of rows) {
+      const goster = !q || katla(odaAdi(tr)).includes(q);
+      if (goster) { if (tr.style.display === 'none') tr.style.display = ''; gorunen.push(tr); }
+      else if (tr.style.display !== 'none') tr.style.display = 'none';
+    }
+    return gorunen;
+  }
+  setInterval(() => { try { if (odaSuz.aktif) odaSuzUygula(); } catch (e) {} }, 500);       // oyun listeyi yenileyince süzme sürer
   let tipSon = null, tipAra = 0;
   function linkKutusu() {
     if (tipSon && tipSon.isConnected) return;               // kutu duruyorsa hiç tarama
@@ -947,16 +965,28 @@
     tip.textContent = '';
     tip.style.cssText += ';display:flex;gap:6px;align-items:center';
     const inp = document.createElement('input');
-    inp.type = 'text'; inp.placeholder = 'Oda kodunu yaz (ya da linki yapıştır)'; inp.value = ls(SON_LINK, '');
+    inp.type = 'text'; inp.placeholder = odaSuz.aktif ? 'Oda ara (link yapıştırırsan girer)' : 'Oda kodunu yaz (ya da linki yapıştır)'; inp.value = ls(SON_LINK, '');
     inp.spellcheck = false; inp.autocomplete = 'off';
     inp.style.cssText = 'flex:1;min-width:0;background:#111518;color:#fff;border:1px solid #2d3a40;border-radius:4px;padding:5px 7px;font:13px "Open Sans",Arial,sans-serif';
     const btn = document.createElement('button');
     btn.textContent = 'Linke gir';
     btn.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:6px 12px;font:bold 13px "Open Sans",Arial,sans-serif;cursor:pointer;white-space:nowrap';
-    for (const ad of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ad, e => { e.stopPropagation(); if (ad === 'keydown' && e.key === 'Enter') odaLinkiGir(inp.value); });
-    inp.addEventListener('input', () => { if (inp.value.trim()) sonLinkYaz(inp.value.trim()); });   // yazdıkça hatırla
+    for (const ad of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ad, e => {
+      e.stopPropagation();
+      if (ad !== 'keydown' || e.key !== 'Enter') return;
+      const v = inp.value.trim();
+      if (!v) return;
+      if (odaSuz.aktif && !odaLinkiMi(v)) { const g = odaSuzUygula(); if (g.length) { g[0].click(); inp.blur(); } return; }   // arama açık: ilk eşleşen odayı seç
+      odaLinkiGir(v);
+    });
+    inp.addEventListener('input', () => { if (inp.value.trim()) sonLinkYaz(inp.value.trim()); odaSuzUygula(); });   // yazdıkça hatırla ve odaları süz
     btn.onclick = () => odaLinkiGir(inp.value);
-    tip.append(inp, btn);
+    const ab = document.createElement('button');
+    const abYaz = () => { ab.textContent = 'Oda Arama ' + (odaSuz.aktif ? '✅' : '❌'); inp.placeholder = odaSuz.aktif ? 'Oda ara (link yapıştırırsan girer)' : 'Oda kodunu yaz (ya da linki yapıştır)'; };
+    ab.style.cssText = 'background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff3;border-radius:4px;padding:6px 10px;font:bold 13px "Open Sans",Arial,sans-serif;cursor:pointer;white-space:nowrap';
+    ab.onclick = () => { odaSuz.aktif = !odaSuz.aktif; odaSuz.temiz = true; try { localStorage.setItem('kic-odaara', odaSuz.aktif ? '1' : '0'); } catch (e) {} abYaz(); odaSuzUygula(); };
+    abYaz();
+    tip.append(ab, inp, btn);
   }
   setInterval(linkKutusu, 700);
 
@@ -2411,6 +2441,7 @@
       sf.onclick = () => { re.value = '#ffffff'; cemberYaz(''); };
       d.append(yz, re, sf); bolum.detay.appendChild(d);
     }
+    satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
     bolum.video.appendChild(gorusSatiri());
@@ -2606,6 +2637,55 @@
     };
   }
   if (cemberRenk) cemberKur();
+
+  // ---------- Harita seçme penceresinde arama ----------
+  setInterval(() => {
+    try {
+      const d = $('.pick-stadium-view');
+      if (!d || d.dataset.kicAra) return; d.dataset.kicAra = 1;
+      const liste = d.querySelector('[data-hook="list"]'), baslik = d.querySelector('h1'); if (!liste || !baslik) return;
+      const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Harita ara...'; inp.spellcheck = false; inp.autocomplete = 'off';
+      inp.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff3;border-radius:4px;padding:6px 8px;font:14px "Open Sans",Arial,sans-serif';
+      const say = document.createElement('div'); say.style.cssText = 'font-size:12px;opacity:.7;margin:-4px 2px 6px;min-height:14px';
+      const suz = () => {
+        const q = katla(inp.value.trim()); let n = 0, t = 0;
+        for (const e of liste.querySelectorAll('.elem')) { t++; const g = !q || katla(e.textContent).includes(q); e.style.display = g ? '' : 'none'; if (g) n++; }
+        say.textContent = q ? n + ' / ' + t + ' harita' : '';
+      };
+      for (const ad of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ad, e => e.stopPropagation());
+      inp.addEventListener('input', suz);
+      new MutationObserver(() => { if (inp.value) suz(); }).observe(liste, { childList: true });
+      baslik.after(inp, say); setTimeout(() => inp.focus(), 50);
+    } catch (e) { hataYaz('harita-ara', e); }
+  }, 300);
+
+  // ---------- Oto store: harita yüklenince (ve odaya girince) /store ile haritayı kendi listene kaydeder ----------
+  // /store komutu Haxball'un kendi komutudur, yalnızca sende çalışır, odaya mesaj gitmez
+  const otoStoreAcik = () => ls('kic-otostore', '0') === '1';
+  let storeGizle = 0, storeOda = null; let storeGorulen; try { storeGorulen = new Set(JSON.parse(localStorage.getItem('kic-storeh') || '[]')); } catch (e) { storeGorulen = new Set(); }
+  function storeGonder() {
+    if (!otoStoreAcik()) return;
+    storeGizle = Date.now() + 3000;
+    sohbeteYaz('/store');
+  }
+  setInterval(() => {
+    try {
+      if (!otoStoreAcik()) return;
+      const log = $('.chatbox-view [data-hook="log"]') || $('[data-hook="log"]'); if (!log) { storeOda = null; return; }
+      const satirlarP = log.querySelectorAll('p');
+      if (storeOda !== log) { storeOda = log; for (const p of satirlarP) p.dataset.kicSt = 1; setTimeout(storeGonder, 3000); return; }      // yeni oda: bir kez dene
+      for (const p of satirlarP) {
+        if (p.dataset.kicSt) {
+          if (storeGizle > Date.now() && /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/.test(p.textContent.trim())) p.style.display = 'none';
+          continue;
+        }
+        p.dataset.kicSt = 1;
+        const m = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(p.textContent.trim());
+        if (m && !storeGorulen.has(m[2])) { storeGorulen.add(m[2]); try { localStorage.setItem('kic-storeh', JSON.stringify([...storeGorulen].slice(-500))); } catch (e) {} setTimeout(storeGonder, 600); }
+        if (storeGizle > Date.now() && /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/.test(p.textContent.trim())) p.style.display = 'none';
+      }
+    } catch (e) { hataYaz('otostore', e); }
+  }, 700);
 
   // ---------- Favori odalar ----------
   // Create Room'un altında "Favori ekle" ve "Favori odalar" butonları; Favori odalar'a basınca listede sadece favoriler kalır
