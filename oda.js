@@ -2663,69 +2663,6 @@
   }
   if (cemberRenk) cemberKur();
 
-  // ---------- Replay kamerası seçici: Normal / Top / oyuncu (script.js kamerayı değiştirir) ----------
-  setInterval(() => {
-    try {
-      const kam = window.__kicKam, bar = $('.replay-controls-view');
-      if (!kam) return;
-      let sel = $('#kic-kam');
-      if (!bar) { if (kam.mod) { kam.mod = ''; kam.ad = ''; } if (sel) sel.remove(); return; }
-      const yer = $('[data-hook="leave"]', bar); if (!yer) return;
-      if (!sel) {
-        sel = document.createElement('select'); sel.id = 'kic-kam'; sel.title = 'Replay kamerası';
-        sel.style.cssText = 'margin:0 6px;max-width:130px;background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff3;border-radius:4px;padding:3px 4px;font:13px "Open Sans",Arial,sans-serif;cursor:pointer';
-        sel.addEventListener('change', () => {
-          const v = sel.value;
-          if (v === '') { kam.mod = ''; kam.ad = ''; } else if (v === 'top') { kam.mod = 'top'; kam.ad = ''; } else { kam.mod = 'oyuncu'; kam.ad = v.slice(2); }
-          sel.blur();
-        });
-        for (const ad of ['keydown', 'keyup', 'keypress']) sel.addEventListener(ad, e => e.stopPropagation());
-        yer.before(sel);
-      }
-      const adlar = kam.oyuncular(), imza = adlar.join('\u0002') + '|' + kam.mod + kam.ad;
-      if (sel.dataset.imza === imza) return;
-      sel.dataset.imza = imza;
-      sel.textContent = '';
-      const ekle = (v, t) => { const op = document.createElement('option'); op.value = v; op.textContent = t; sel.appendChild(op); };
-      ekle('', 'Kamera: Normal'); ekle('top', 'Kamera: Top');
-      for (const ad of adlar) ekle('p:' + ad, ad);
-      sel.value = kam.mod === 'top' ? 'top' : kam.mod === 'oyuncu' ? 'p:' + kam.ad : '';
-      if (sel.value === '' && kam.mod === 'oyuncu') { /* seçili oyuncu replay'de yok: normal kalır */ }
-    } catch (e) { hataYaz('replaykam', e); }
-  }, 800);
-
-  // ---------- Kick yersen "Tekrar gir" tuşu: Disconnected penceresine eklenir, aynı odaya geri girer ----------
-  let sonOdaAdi = '';
-  setInterval(() => { try { const el = $('[data-hook="room-name"]'); if (el && el.textContent.trim()) sonOdaAdi = el.textContent.trim(); } catch (e) {} }, 500);
-  function kickDugmesi(v) {
-    if (!v || v.dataset.kicTg) return;
-    const sebep = $('[data-hook="reason"]', v), ok = $('[data-hook="ok"]', v), kutu = ok && ok.parentElement;
-    if (!sebep || !kutu) return;
-    if (!/kicked/i.test(sebep.textContent) || !sonOdaAdi) return;
-    v.dataset.kicTg = 1;
-    const b = ok.cloneNode(false); b.removeAttribute('data-hook'); b.textContent = 'Tekrar gir';
-    b.onclick = () => {
-      const ad = sonOdaAdi;
-      ok.click();
-      hedef = ad; sonTiklanan = ad; esik = 100000; oncekiN = null; sonGuncelleme = 0;     // oda listesinde bulunur bulunmaz (boş yer varsa) girer
-      durum(`Tekrar giriliyor: ${ad}`);
-      senkron();
-      const bas = Date.now();      // liste sayacı değişmese bile oda görünür görünmez dene (en fazla 30 sn, sonra Oto Giriş mantığı sürer)
-      const t = setInterval(() => {
-        if (!hedef || Date.now() - bas > 30000) { clearInterval(t); return; }
-        try { if (listeAcik()) kontrol(); } catch (e) {}
-      }, 300);
-    };
-    ok.after(b);
-  }
-  new MutationObserver(ms => {
-    for (const mu of ms) for (const n of mu.addedNodes) {
-      if (n.nodeType !== 1) continue;
-      const v = n.classList && n.classList.contains('disconnected-view') ? n : (n.querySelector && n.querySelector('.disconnected-view'));
-      if (v) { kickDugmesi(v); setTimeout(() => kickDugmesi(v), 0); setTimeout(() => kickDugmesi(v), 120); }
-    }
-  }).observe(document.documentElement, { childList: true, subtree: true });
-
   // ---------- Harita seçme penceresinde arama ----------
   setInterval(() => {
     try {

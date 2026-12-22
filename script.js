@@ -665,41 +665,6 @@
     } });
   }
 
-  // ---------- Replay kamerası: topu ya da seçilen oyuncuyu takip et ----------
-  // Çizici sınıfı (T) ilk kurulurken yakalanır; kamera hesabı (As) yalnızca replay açıkken ve seçim varsa değiştirilir.
-  // Yapı değişirse (Haxball güncellenirse) hiçbir şey yapmaz, oyun normal çalışır.
-  (function () {
-    let cur = null, rpSon = 0, rpVar = false;
-    const kam = window.__kicKam = { mod: '', ad: '', oyuncular() { try { return ((cur && cur.K) || []).filter(x => x && x.I && x.D).map(x => x.D); } catch (e) { return []; } } };
-    const replayAcik = () => { const t = Date.now(); if (t - rpSon > 250) { rpSon = t; rpVar = !!document.querySelector('.replay-controls-view'); } return rpVar; };
-    Object.defineProperty(Object.prototype, 'Ya', {
-      configurable: true, enumerable: false,
-      set(v) {
-        Object.defineProperty(this, 'Ya', { value: v, writable: true, enumerable: true, configurable: true });
-        try {
-          const p = Object.getPrototypeOf(this);
-          if (!p || p === Object.prototype || typeof p.Rc !== 'function' || typeof p.As !== 'function' || p.kicKam) return;
-          p.kicKam = 1; delete Object.prototype.Ya;
-          const rc0 = p.Rc, as0 = p.As;
-          Object.defineProperty(p, 'Rc', { configurable: true, writable: true, value: function (a) { cur = a; return rc0.apply(this, arguments); } });
-          Object.defineProperty(p, 'As', { configurable: true, writable: true, value: function (c, g, n, l, d) {
-            if (kam.mod && replayAcik()) {
-              try {
-                if (kam.mod === 'top') return as0.call(this, c, null, n, l, d);
-                const pl = ((cur && cur.K) || []).find(x => x && x.D === kam.ad && x.I);
-                if (pl && c && c.U) {
-                  const eski = c.U.Ue; c.U.Ue = 1;               // sahne "kamera oyuncuyu izler" gibi davranır
-                  try { return as0.call(this, c, pl.I, n, l, d); } finally { c.U.Ue = eski; }
-                }
-              } catch (e) { kam.mod = ''; console.error('[Iced Client] replay kamera:', e); }
-            }
-            return as0.call(this, c, g, n, l, d);
-          } });
-        } catch (e) {}
-      },
-    });
-  })();
-
   // ---------- Replay hızları ----------
   // Oyunun hız listesi kodun içinde kapalı; hız değişkeni (replay.Pl) yakalanıp kendi listemizden okunur
   (function () {
