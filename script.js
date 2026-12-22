@@ -17,7 +17,7 @@
   // ---------- Dil (Türkçe / English) ----------
   // Yazılar Türkçe yazıldığı için İngilizce seçilince sözlükten çevrilir (sayfadaki client yazıları + T() ile çağıranlar)
   const KIC_DIL_API = (() => {
-    const EN = {"Kamera": "Camera", "Kamera takibi": "Camera follow", "Otomatik": "Auto", "⚽ Top": "⚽ Ball", "Durduruldu": "Stopped", "Önce listeden bir odaya tıkla": "First click a room in the list", "Döküm kopyalandı": "Dump copied", "Kopyalanamadı": "Could not copy", "● Rec başladı (bitirmek için R)": "● Rec started (press R to stop)", "■ Rec bitti": "■ Rec stopped", "Rec butonu bulunamadı": "Rec button not found", "Avatarlar gizlendi": "Avatars hidden", "Avatarlar açıldı": "Avatars shown", "Tuşu değiştir": "Change key", "Bir tuşa bas… (Esc: vazgeç)": "Press a key… (Esc: cancel)", "Avatarları gizle": "Hide avatars", "Hep şu takımda gör": "Always view as team", "Kapalı": "Off", "Klip için oyun alanı bulunamadı": "Game area not found for clip", "Bu client video kaydını desteklemiyor": "This client does not support video recording", "Klip kaydı başlatılamadı": "Could not start clip recording", "Klip boş kaldı": "Clip came out empty", "Klip kaydedildi": "Clip saved", "Gole git (5 sn öncesi)": "Go to goal (5 s before)", "Oto Giriş": "Auto Join", "Eşik": "Threshold", "Aralık (sn)": "Interval (s)", "Odaya otomatik katıl": "Auto-join room", "Durdur": "Stop", "Bir odaya tıkla": "Click a room", "Oda kodunu yaz (ya da linki yapıştır)": "Enter room code (or paste link)", "Linke gir": "Join link", "Varsayılan": "Default", "Koyu": "Dark", "Kırmızı": "Red", "Yeşil": "Green", "Mavi": "Blue", "Mor": "Purple", "Turuncu": "Orange", "Pembe": "Pink", "Sarı": "Yellow", "Turkuaz": "Teal", "Saf Siyah": "Pure Black", "Kömür": "Charcoal", "Gece": "Night", "Obsidyen": "Obsidian", "Gece Mavisi": "Midnight Blue", "Okyanus": "Ocean", "Zümrüt": "Emerald", "Orman": "Forest", "Şarap": "Wine", "Kızıl": "Crimson", "Bakır": "Copper", "Mor Gece": "Purple Night", "Gül": "Rose", "Koyu temalar": "Dark themes", "Özel zoom": "Custom zoom", "Klip kalitesi": "Clip quality", "Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).": "Clips taken with the clip key are recorded at this quality. Higher quality uses more CPU. Recording cannot exceed the game's frame rate (if the game draws 75 fps, choosing 120 makes no difference).", "İndirme klasörleri": "Download folders", "Klasör seçimi bu ortamda kullanılamıyor.": "Folder selection is not available in this environment.", "Değiştir": "Change", "Sıfırla": "Reset", "Rec klasörü": "Rec folder", "Klip klasörü": "Clip folder", "Makro": "Macro", "Bir tuşa bas…": "Press a key…", "Tetik tuşu (basılı tut)": "Trigger key (hold)", "Tuş seç": "Pick key", "Basılacak tuş": "Key to press", "✔ Kaydedildi": "✔ Saved", "Hız (saniyede basış)": "Speed (presses per second)", "Makroyu kapat": "Turn off macro", "Sohbet kısayolları": "Chat shortcuts", "Odadayken tuşa basınca mesaj otomatik gönderilir (sohbete yazarken çalışmaz).": "In a room, pressing the key sends the message automatically (does not work while typing in chat).", "+ Kısayol ekle": "+ Add shortcut", "Mesaj (örn. gg)": "Message (e.g. gg)", "Sil": "Delete", "✖ Rec kaydedilemedi": "✖ Could not save rec", "✔ Otomatik kaydedildi": "✔ Auto-saved", "Saha çizgisi kalınlığı": "Pitch line thickness", "Klasik": "Classic", "Modern": "Modern", "Neon": "Neon", "Çerçeveli": "Framed", "Afiş": "Banner", "Minimal": "Minimal", "Haxball (normal)": "Haxball (default)", "Maçkolik gol": "Maçkolik goal", "Stadyum borusu": "Stadium horn", "Tribün tezahürü": "Crowd chant", "Gol zili": "Goal bell", "Fanfar": "Fanfare", "Dinle": "Play", "Gol yazısı (Red Scores!)": "Goal text (Red Scores!)", "Dil": "Language", "Orijinal": "Original", "Türkçe": "Turkish", "Renk": "Color", "Takım rengi": "Team color", "Tema rengi": "Theme color", "Boyut": "Size", "Sesler": "Sounds", "Gol sesi": "Goal sound", "Kadife": "Velvet", "Futbol vuruşu": "Football kick", "Davul vuruşu": "Drum kick", "Tok vuruş": "Thud kick", "Bas vuruşu": "Bass kick", "Vuruş sesi": "Kick sound", "Vuruş sesi bulunamadı": "Kick sound not found", "Oto rec alınmayacak map adları (virgülle)": "Map names to skip auto rec (comma separated)", "Genel": "General", "Gol": "Goal", "Tema": "Theme", "Show empty filtresini hep kapalı tut": "Always keep the Show empty filter off", "Show locked filtresini hep kapalı tut": "Always keep the Show locked filter off", "Show full filtresini hep kapalı tut": "Always keep the Show full filter off", "Maç başına otomatik rec (\"Oto Rec\" klasörüne kaydedilir)": "Automatic rec per match (saved to the \"Oto Rec\" folder)", "Rec (kayıt) tuşu": "Rec (record) key", "Klip tuşu": "Clip key", "Otomatik güncelleme": "Automatic updates", "Önce odaya tıkla": "Click a room first", "★ Favoriden çıkar": "★ Remove from favorites", "★ Favori ekle": "★ Add to favorites", "Tüm odalar": "All rooms", "dizilim, diziliş, formation, lineup, penaltı, penalty": "formation, lineup, penalty", "Düz şerit": "Plain stripe", "V yaka (chevron)": "V-neck (chevron)", "Göğüs bandı": "Chest band", "Çapraz kuşak": "Diagonal sash", "İnce çizgili": "Thin stripes", "Yatay çizgili": "Horizontal stripes", "Blok desen": "Block pattern", "Yıldırım": "Lightning", "Çift çapraz": "Double diagonal", "Üçgen": "Triangle", "Fotoğraf kaydedilemedi (yer doldu). Birkaç fotoğrafı silip tekrar dene.": "Could not save photo (storage full). Delete a few photos and try again.", "🔥 Ateş": "🔥 Fire", "💠 Neon iz": "💠 Neon trail", "🌈 Gökkuşağı": "🌈 Rainbow", "⚡ Elektrik": "⚡ Electric", "🌈 Gökkuşağı iz": "🌈 Rainbow trail", "✨ Yıldız tozu": "✨ Stardust", "💨 Duman": "💨 Smoke", "🚀 Roket": "🚀 Rocket", "🖼️ Kendi resmim": "🖼️ My own image", "☄️ Alev topu": "☄️ Fireball", "🔵 Mavi alev": "🔵 Blue flame", "🧊 Buz topu": "🧊 Ice ball", "🔮 Plazma": "🔮 Plasma", "☣️ Zehir": "☣️ Poison", "🕳️ Kara delik": "🕳️ Black hole", "🔥 Turuncu": "🔥 Orange", "❤️ Kırmızı": "❤️ Red", "💙 Mavi": "💙 Blue", "💚 Yeşil": "💚 Green", "💜 Mor": "💜 Purple", "🩷 Pembe": "🩷 Pink", "⭐ Altın": "⭐ Gold", "🤍 Beyaz": "🤍 White", "🖤 Kara alev": "🖤 Black flame", "Düz renk": "Solid color", "Bulunamadı": "Not found", "Maç ya da replay oynarken sahadaki oyuncular burada görünür": "Players on the pitch show up here during a match or replay", "Fotoğraf seç": "Choose photo", "Maç başlayınca takımlar tespit edilir": "Teams are detected when the match starts", "Henüz forma yok, yukarıdan ekle": "No kits yet, add one above", "Ana renk": "Main color", "İkinci renk": "Second color", "Üçüncü renk": "Third color", "Dördüncü renk": "Fourth color", "Beşinci renk": "Fifth color", "Forma rengi": "Kit color", "Kırmızı takım forması önizleniyor": "Previewing red team kit", "Mavi takım forması önizleniyor": "Previewing blue team kit", "💾 Kaydet": "💾 Save", "Top resmini değiştir": "Change ball image", "Topa resim seç": "Choose ball image", "Resim kaydedilemedi (yer doldu).": "Could not save image (storage full).", "Saha resmini değiştir": "Change pitch image", "Saha resmi seç": "Choose pitch image", "Menü": "Menu", "Ayarlar": "Settings", "Özel FPS (0 = sınırsız)": "Custom FPS (0 = unlimited)", "Avatar fotoğrafları": "Avatar photos", "✕ Kapat": "✕ Close", "Yeşil noktalılar şu an sahada. Fotoğraflar isme göre kaydedilir, o oyuncu her maçta ve replay'de fotoğrafıyla görünür.": "Green-dot players are on the pitch right now. Photos are saved by name; that player appears with their photo in every match and replay.", "Listede olmayan bir oyuncu için adını yaz": "Type a name for a player who is not in the list", "+ Fotoğraf seç": "+ Choose photo", "Ara...": "Search...", "Sahada": "On pitch", "Fotoğrafı kaldır": "Remove photo", "Formalar": "Kits", "Forma adı": "Kit name", "+ Ekle": "+ Add", "🛠️ Forma oluşturucu": "🛠️ Kit builder", "Renk sayısı": "Number of colors", "Şeritler": "Stripes", "Hızlı": "Quick", "Yazı rengi": "Text color", "Açı": "Angle", "Renk kodunu yapıştır": "Paste color code", "Desen rengi": "Pattern color", "Hızlı:": "Quick:", "🎨 Desenler (": "🎨 Patterns (", "↩ Silinenleri geri getir": "↩ Restore deleted", "🚫 Deseni kaldır": "🚫 Remove pattern", "🛠️ Desen oluşturucu": "🛠️ Pattern builder", "Şekil": "Shape", "Çizgi": "Line", "Nokta": "Dot", "Kare": "Square", "Halka": "Ring", "Elmas": "Diamond", "Yıldız": "Star", "Artı": "Plus", "Dalga": "Wave", "Zikzak": "Zigzag", "Kalp": "Heart", "Altıgen": "Hexagon", "Çarpı": "Cross", "Kafes": "Lattice", "Yarım ay": "Crescent", "Hedef": "Target", "Şimşek": "Lightning bolt", "Aralık": "Spacing", "Dizilim": "Layout", "Kaydırmalı (tuğla gibi)": "Offset (brick-like)", "Ad": "Name", "Desen adı": "Pattern name", "Renkleri değiştir, önizlemeyi incele; ardından deseni seçili takıma uygula.": "Change the colors, check the preview, then apply the pattern to the selected team.", "Seçili takıma uygula": "Apply to selected team", "Takım Renkleri": "Team Colors", "👕 Forma": "👕 Kit", "Kendi formalarımı kullan": "Use my own kits", "Kırmızı takım": "Red team", "Desen": "Pattern", "Mavi takım": "Blue team", "Uygula": "Apply", "Ters çevir": "Swap", "📋 Formalar (": "📋 Kits (", "🖼️ Avatar fotoğrafları (": "🖼️ Avatar photos (", "⚽ Top": "⚽ Ball", "Efekt": "Effect", "Efekt opaklığı": "Effect opacity", "(kapalıysa odanın top rengi)": "(if off, the room's ball color)", "Görünüm": "Appearance", "Görünüm opaklığı": "Appearance opacity", "Alev halesi": "Flame halo", "İz": "Trail", "Yuvarlak": "Round", "Düz (dikdörtgen)": "Flat (rectangle)", "İz uzunluğu": "Trail length", "İz kalınlığı": "Trail thickness", "(iz ayarları Neon / Gökkuşağı iz efektinde çalışır)": "(trail settings work with the Neon / Rainbow trail effect)", "Sert şutta şok dalgası ve halka izi": "Shockwave and ring trail on hard shots", "🏟️ Saha": "🏟️ Pitch", "Kopyala": "Copy", "Kapat": "Close", "✔ Kopyalandı": "✔ Copied", "Yükleniyor": "Loading", "İstatistikler yükleniyor…": "Loading stats…", "Bu recte maç bulunamadı": "No match found in this rec", "Bu rec okunamadı": "Could not read this rec", "Topla oynama": "Possession", "Gol yok": "No goals", "Şut": "Shots", "İsabet": "On target", "Kurt.": "Saves", "Pas": "Pass", "Toplam": "Total", " (kk)": " (og)", "(kk)": "(og)", "⭐ Maçın adamı: ": "⭐ Man of the match: ", "gol": "goal", "asist": "assist", "En uzun pas serisi: ": "Longest pass streak: ", "Isı haritası  •  ": "Heat map  •  ", "Kick yerleri  •  ": "Kick spots  •  ", "Paslar  •  ": "Passes  •  ", "Şutlar  •  ": "Shots  •  ", "İsabetli şutlar  •  ": "Shots on target  •  ", "Kurtarışlar  •  ": "Saves  •  ", "dışarı": "off target", "isabetli": "on target", "Maç ": "Match "};
+    const EN = {"Kamera takibi": "Camera follow", "Oyuncular": "Players", "Takım halesi": "Team halo", "Top": "Ball", "Kırmızı / mavi takım halesi ve beyaz top": "Red / blue team halo and white ball", "Kamera": "Camera", "Kamera takibi": "Camera follow", "Otomatik": "Auto", "⚽ Top": "⚽ Ball", "Durduruldu": "Stopped", "Önce listeden bir odaya tıkla": "First click a room in the list", "Döküm kopyalandı": "Dump copied", "Kopyalanamadı": "Could not copy", "● Rec başladı (bitirmek için R)": "● Rec started (press R to stop)", "■ Rec bitti": "■ Rec stopped", "Rec butonu bulunamadı": "Rec button not found", "Avatarlar gizlendi": "Avatars hidden", "Avatarlar açıldı": "Avatars shown", "Tuşu değiştir": "Change key", "Bir tuşa bas… (Esc: vazgeç)": "Press a key… (Esc: cancel)", "Avatarları gizle": "Hide avatars", "Hep şu takımda gör": "Always view as team", "Kapalı": "Off", "Klip için oyun alanı bulunamadı": "Game area not found for clip", "Bu client video kaydını desteklemiyor": "This client does not support video recording", "Klip kaydı başlatılamadı": "Could not start clip recording", "Klip boş kaldı": "Clip came out empty", "Klip kaydedildi": "Clip saved", "Gole git (5 sn öncesi)": "Go to goal (5 s before)", "Oto Giriş": "Auto Join", "Eşik": "Threshold", "Aralık (sn)": "Interval (s)", "Odaya otomatik katıl": "Auto-join room", "Durdur": "Stop", "Bir odaya tıkla": "Click a room", "Oda kodunu yaz (ya da linki yapıştır)": "Enter room code (or paste link)", "Linke gir": "Join link", "Varsayılan": "Default", "Koyu": "Dark", "Kırmızı": "Red", "Yeşil": "Green", "Mavi": "Blue", "Mor": "Purple", "Turuncu": "Orange", "Pembe": "Pink", "Sarı": "Yellow", "Turkuaz": "Teal", "Saf Siyah": "Pure Black", "Kömür": "Charcoal", "Gece": "Night", "Obsidyen": "Obsidian", "Gece Mavisi": "Midnight Blue", "Okyanus": "Ocean", "Zümrüt": "Emerald", "Orman": "Forest", "Şarap": "Wine", "Kızıl": "Crimson", "Bakır": "Copper", "Mor Gece": "Purple Night", "Gül": "Rose", "Koyu temalar": "Dark themes", "Özel zoom": "Custom zoom", "Klip kalitesi": "Clip quality", "Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).": "Clips taken with the clip key are recorded at this quality. Higher quality uses more CPU. Recording cannot exceed the game's frame rate (if the game draws 75 fps, choosing 120 makes no difference).", "İndirme klasörleri": "Download folders", "Klasör seçimi bu ortamda kullanılamıyor.": "Folder selection is not available in this environment.", "Değiştir": "Change", "Sıfırla": "Reset", "Rec klasörü": "Rec folder", "Klip klasörü": "Clip folder", "Makro": "Macro", "Bir tuşa bas…": "Press a key…", "Tetik tuşu (basılı tut)": "Trigger key (hold)", "Tuş seç": "Pick key", "Basılacak tuş": "Key to press", "✔ Kaydedildi": "✔ Saved", "Hız (saniyede basış)": "Speed (presses per second)", "Makroyu kapat": "Turn off macro", "Sohbet kısayolları": "Chat shortcuts", "Odadayken tuşa basınca mesaj otomatik gönderilir (sohbete yazarken çalışmaz).": "In a room, pressing the key sends the message automatically (does not work while typing in chat).", "+ Kısayol ekle": "+ Add shortcut", "Mesaj (örn. gg)": "Message (e.g. gg)", "Sil": "Delete", "✖ Rec kaydedilemedi": "✖ Could not save rec", "✔ Otomatik kaydedildi": "✔ Auto-saved", "Saha çizgisi kalınlığı": "Pitch line thickness", "Klasik": "Classic", "Modern": "Modern", "Neon": "Neon", "Çerçeveli": "Framed", "Afiş": "Banner", "Minimal": "Minimal", "Haxball (normal)": "Haxball (default)", "Maçkolik gol": "Maçkolik goal", "Stadyum borusu": "Stadium horn", "Tribün tezahürü": "Crowd chant", "Gol zili": "Goal bell", "Fanfar": "Fanfare", "Dinle": "Play", "Gol yazısı (Red Scores!)": "Goal text (Red Scores!)", "Dil": "Language", "Orijinal": "Original", "Türkçe": "Turkish", "Renk": "Color", "Takım rengi": "Team color", "Tema rengi": "Theme color", "Boyut": "Size", "Sesler": "Sounds", "Gol sesi": "Goal sound", "Kadife": "Velvet", "Futbol vuruşu": "Football kick", "Davul vuruşu": "Drum kick", "Tok vuruş": "Thud kick", "Bas vuruşu": "Bass kick", "Vuruş sesi": "Kick sound", "Vuruş sesi bulunamadı": "Kick sound not found", "Oto rec alınmayacak map adları (virgülle)": "Map names to skip auto rec (comma separated)", "Genel": "General", "Gol": "Goal", "Tema": "Theme", "Show empty filtresini hep kapalı tut": "Always keep the Show empty filter off", "Show locked filtresini hep kapalı tut": "Always keep the Show locked filter off", "Show full filtresini hep kapalı tut": "Always keep the Show full filter off", "Maç başına otomatik rec (\"Oto Rec\" klasörüne kaydedilir)": "Automatic rec per match (saved to the \"Oto Rec\" folder)", "Rec (kayıt) tuşu": "Rec (record) key", "Klip tuşu": "Clip key", "Otomatik güncelleme": "Automatic updates", "Önce odaya tıkla": "Click a room first", "★ Favoriden çıkar": "★ Remove from favorites", "★ Favori ekle": "★ Add to favorites", "Tüm odalar": "All rooms", "dizilim, diziliş, formation, lineup, penaltı, penalty": "formation, lineup, penalty", "Düz şerit": "Plain stripe", "V yaka (chevron)": "V-neck (chevron)", "Göğüs bandı": "Chest band", "Çapraz kuşak": "Diagonal sash", "İnce çizgili": "Thin stripes", "Yatay çizgili": "Horizontal stripes", "Blok desen": "Block pattern", "Yıldırım": "Lightning", "Çift çapraz": "Double diagonal", "Üçgen": "Triangle", "Fotoğraf kaydedilemedi (yer doldu). Birkaç fotoğrafı silip tekrar dene.": "Could not save photo (storage full). Delete a few photos and try again.", "🔥 Ateş": "🔥 Fire", "💠 Neon iz": "💠 Neon trail", "🌈 Gökkuşağı": "🌈 Rainbow", "⚡ Elektrik": "⚡ Electric", "🌈 Gökkuşağı iz": "🌈 Rainbow trail", "✨ Yıldız tozu": "✨ Stardust", "💨 Duman": "💨 Smoke", "🚀 Roket": "🚀 Rocket", "🖼️ Kendi resmim": "🖼️ My own image", "☄️ Alev topu": "☄️ Fireball", "🔵 Mavi alev": "🔵 Blue flame", "🧊 Buz topu": "🧊 Ice ball", "🔮 Plazma": "🔮 Plasma", "☣️ Zehir": "☣️ Poison", "🕳️ Kara delik": "🕳️ Black hole", "🔥 Turuncu": "🔥 Orange", "❤️ Kırmızı": "❤️ Red", "💙 Mavi": "💙 Blue", "💚 Yeşil": "💚 Green", "💜 Mor": "💜 Purple", "🩷 Pembe": "🩷 Pink", "⭐ Altın": "⭐ Gold", "🤍 Beyaz": "🤍 White", "🖤 Kara alev": "🖤 Black flame", "Düz renk": "Solid color", "Bulunamadı": "Not found", "Maç ya da replay oynarken sahadaki oyuncular burada görünür": "Players on the pitch show up here during a match or replay", "Fotoğraf seç": "Choose photo", "Maç başlayınca takımlar tespit edilir": "Teams are detected when the match starts", "Henüz forma yok, yukarıdan ekle": "No kits yet, add one above", "Ana renk": "Main color", "İkinci renk": "Second color", "Üçüncü renk": "Third color", "Dördüncü renk": "Fourth color", "Beşinci renk": "Fifth color", "Forma rengi": "Kit color", "Kırmızı takım forması önizleniyor": "Previewing red team kit", "Mavi takım forması önizleniyor": "Previewing blue team kit", "💾 Kaydet": "💾 Save", "Top resmini değiştir": "Change ball image", "Topa resim seç": "Choose ball image", "Resim kaydedilemedi (yer doldu).": "Could not save image (storage full).", "Saha resmini değiştir": "Change pitch image", "Saha resmi seç": "Choose pitch image", "Menü": "Menu", "Ayarlar": "Settings", "Özel FPS (0 = sınırsız)": "Custom FPS (0 = unlimited)", "Avatar fotoğrafları": "Avatar photos", "✕ Kapat": "✕ Close", "Yeşil noktalılar şu an sahada. Fotoğraflar isme göre kaydedilir, o oyuncu her maçta ve replay'de fotoğrafıyla görünür.": "Green-dot players are on the pitch right now. Photos are saved by name; that player appears with their photo in every match and replay.", "Listede olmayan bir oyuncu için adını yaz": "Type a name for a player who is not in the list", "+ Fotoğraf seç": "+ Choose photo", "Ara...": "Search...", "Sahada": "On pitch", "Fotoğrafı kaldır": "Remove photo", "Formalar": "Kits", "Forma adı": "Kit name", "+ Ekle": "+ Add", "🛠️ Forma oluşturucu": "🛠️ Kit builder", "Renk sayısı": "Number of colors", "Şeritler": "Stripes", "Hızlı": "Quick", "Yazı rengi": "Text color", "Açı": "Angle", "Renk kodunu yapıştır": "Paste color code", "Desen rengi": "Pattern color", "Hızlı:": "Quick:", "🎨 Desenler (": "🎨 Patterns (", "↩ Silinenleri geri getir": "↩ Restore deleted", "🚫 Deseni kaldır": "🚫 Remove pattern", "🛠️ Desen oluşturucu": "🛠️ Pattern builder", "Şekil": "Shape", "Çizgi": "Line", "Nokta": "Dot", "Kare": "Square", "Halka": "Ring", "Elmas": "Diamond", "Yıldız": "Star", "Artı": "Plus", "Dalga": "Wave", "Zikzak": "Zigzag", "Kalp": "Heart", "Altıgen": "Hexagon", "Çarpı": "Cross", "Kafes": "Lattice", "Yarım ay": "Crescent", "Hedef": "Target", "Şimşek": "Lightning bolt", "Aralık": "Spacing", "Dizilim": "Layout", "Kaydırmalı (tuğla gibi)": "Offset (brick-like)", "Ad": "Name", "Desen adı": "Pattern name", "Renkleri değiştir, önizlemeyi incele; ardından deseni seçili takıma uygula.": "Change the colors, check the preview, then apply the pattern to the selected team.", "Seçili takıma uygula": "Apply to selected team", "Takım Renkleri": "Team Colors", "👕 Forma": "👕 Kit", "Kendi formalarımı kullan": "Use my own kits", "Kırmızı takım": "Red team", "Desen": "Pattern", "Mavi takım": "Blue team", "Uygula": "Apply", "Ters çevir": "Swap", "📋 Formalar (": "📋 Kits (", "🖼️ Avatar fotoğrafları (": "🖼️ Avatar photos (", "⚽ Top": "⚽ Ball", "Efekt": "Effect", "Efekt opaklığı": "Effect opacity", "(kapalıysa odanın top rengi)": "(if off, the room's ball color)", "Görünüm": "Appearance", "Görünüm opaklığı": "Appearance opacity", "Alev halesi": "Flame halo", "İz": "Trail", "Yuvarlak": "Round", "Düz (dikdörtgen)": "Flat (rectangle)", "İz uzunluğu": "Trail length", "İz kalınlığı": "Trail thickness", "(iz ayarları Neon / Gökkuşağı iz efektinde çalışır)": "(trail settings work with the Neon / Rainbow trail effect)", "Sert şutta şok dalgası ve halka izi": "Shockwave and ring trail on hard shots", "🏟️ Saha": "🏟️ Pitch", "Kopyala": "Copy", "Kapat": "Close", "✔ Kopyalandı": "✔ Copied", "Yükleniyor": "Loading", "İstatistikler yükleniyor…": "Loading stats…", "Bu recte maç bulunamadı": "No match found in this rec", "Bu rec okunamadı": "Could not read this rec", "Topla oynama": "Possession", "Gol yok": "No goals", "Şut": "Shots", "İsabet": "On target", "Kurt.": "Saves", "Pas": "Pass", "Toplam": "Total", " (kk)": " (og)", "(kk)": "(og)", "⭐ Maçın adamı: ": "⭐ Man of the match: ", "gol": "goal", "asist": "assist", "En uzun pas serisi: ": "Longest pass streak: ", "Isı haritası  •  ": "Heat map  •  ", "Kick yerleri  •  ": "Kick spots  •  ", "Paslar  •  ": "Passes  •  ", "Şutlar  •  ": "Shots  •  ", "İsabetli şutlar  •  ": "Shots on target  •  ", "Kurtarışlar  •  ": "Saves  •  ", "dışarı": "off target", "isabetli": "on target", "Maç ": "Match "};
     const KURAL = [["^Seçili: (.+)$", "Selected: $1"], ["^(.+): listede yok$", "$1: not in list"], ["^GİRİLİYOR: (.+)$", "JOINING: $1"], ["^Senkronlanıyor: (.+)$", "Syncing: $1"], ["^Kick yedin, tekrar: (.+)$", "Got kicked, retrying: $1"], ["^Tuş: (.+)$", "Key: $1"], ["^(.+) kullanımda, başka tuş$", "$1 is in use, pick another key"], ["^(\\d+) ve altında oyuncu olduğunda otomatik girmeyi dener$", "Tries to join automatically when there are $1 or fewer players"], ["^Süreyi sıfırlayıp ([\\d.]+) saniyede bir odaya girmeyi dener \\(Haxball normali ([\\d.]+)\\)$", "Resets the timer and tries to join a room every $1 seconds (Haxball default $2)"], ["^Favori odalar \\((\\d+)\\)$", "Favorite rooms ($1)"], ["^✔ Rec kaydedildi: (.+)$", "✔ Rec saved: $1"], ["^Tespit edilen forma: (.+)$", "Detected kit: $1"], ["^Yükleniyor %(\\d+)$", "Loading %$1"]].map(([r, e]) => [new RegExp(r), e]);
     const AYIRMA = '[data-kic-oyuncu], [data-hook="log"], .room-list-view tbody, .player-list-view, [data-hook="room-name"], script, style';   // oyuncuların yazdığı alanlar çevrilmez
     let dil = 'tr';
@@ -2457,11 +2457,12 @@
       }
     if (silindi) oyun.style.width = '100%';
   }, 1000);
-  // ---------- Replay: modern alt çubuk + kamera takibi (top / oyuncu) ----------
+  // ---------- Replay: modern alt çubuk + kamera takibi (top / oyuncu) + takım halesi ----------
   (function () {
-    const K = window.__kicKam = { secim: null, oda: null, aktif: false };       // secim: null (oyunun kendi kamerası) | 'top' | oyuncu id
+    const K = window.__kicKam = { secim: null, oda: null, aktif: false, halo: true, tak: new Map(), top: null };   // secim: null (oyunun kendi kamerası) | 'top' | oyuncu id
+    try { K.halo = localStorage.getItem('kic-halo') !== '0'; } catch (e) {}
     let kuruldu = false;
-    // Çizim sınıfı (T) oluşturulurken örneği yakalanır; kamera hesabı (As) sarılır
+    // Çizim sınıfı (T) oluşturulurken örneği yakalanır; kamera hesabı (As), sınır kırpma (Go) ve disk çizimi (lm) sarılır
     Object.defineProperty(Object.prototype, 'Ya', {
       configurable: true, enumerable: false,
       set(v) {
@@ -2470,19 +2471,49 @@
         const p = Object.getPrototypeOf(this);
         if (!p || typeof p.As !== 'function' || typeof p.Rc !== 'function') return;
         kuruldu = true;
-        const rc = p.Rc, as = p.As;
-        p.Rc = function (a) { K.oda = a; return rc.apply(this, arguments); };
+        const rc = p.Rc, as = p.As, go = p.Go, lm = p.lm;
+        p.Rc = function (a) {
+          K.oda = a;
+          if (K.aktif && K.halo) {                       // bu karede disk -> takım eşlemesi (halo için)
+            K.tak.clear();
+            try { for (const z of a.K) if (z && z.I && z.fa) K.tak.set(z.I, z.fa.ba); K.top = a.M && a.M.va && a.M.va.H[0]; } catch (e) {}
+          }
+          return rc.apply(this, arguments);
+        };
         p.As = function (c, g, n, l, d) {
           const s = K.secim;
           if (s == null || !K.aktif) return as.apply(this, arguments);
+          d *= 4;                                                                         // takip ederken kamera daha sıkı izler (varsayılan çok yavaş kayıyor)
           if (s === 'top') return as.call(this, c, null, n, l, d);                       // disk yok: kamera topta
           const o = K.oda, pl = o && o.K && o.K.find(z => z && z.Z === s);
           if (!pl || !pl.I || !c.U) return as.apply(this, arguments);
           const eski = c.U.Ue; c.U.Ue = 1;                                               // "player" modu: kamera sadece o oyuncuda
           try { return as.call(this, c, pl.I, n, l, d); } finally { c.U.Ue = eski; }
         };
+        if (typeof go === 'function') p.Go = function () {
+          if (K.aktif && K.secim != null) return;                                         // takipte sahanın kenarına kırpma yok: seçilen hep tam ortada
+          return go.apply(this, arguments);
+        };
+        if (typeof lm === 'function') p.lm = function (a, b) {
+          if (K.aktif && K.halo && a && !(a.V < 0)) {
+            let renk = null, ek = 0;
+            if (a === K.top) { renk = '255,255,255'; ek = 0.85; }
+            else { const t = K.tak.get(a); if (t === 1) renk = '229,88,77'; else if (t === 2) renk = '77,143,229'; }
+            if (renk) {
+              const c = this.c, x = a.a.x, y = a.a.y, r = a.V;
+              c.save();
+              orjBegin.call(c);
+              const g = c.createRadialGradient(x, y, r * 0.9, x, y, r + 13);
+              g.addColorStop(0, 'rgba(' + renk + ',1)'); g.addColorStop(0.35, 'rgba(' + renk + ',' + (0.85 + ek * 0.1) + ')'); g.addColorStop(1, 'rgba(' + renk + ',0)');
+              c.fillStyle = g; c.ellipse(x, y, r + 13, r + 13, 0, 0, 6.283185307179586); orjFill.call(c);
+              c.restore();
+            }
+          }
+          return lm.apply(this, arguments);
+        };
       },
     });
+    const orjBegin = CanvasRenderingContext2D.prototype.beginPath, orjFill = CanvasRenderingContext2D.prototype.fill;   // script.js sarmalayıcıları (top tespitini bozmasın diye sonArc sıfırlanır)
 
     const CSS = `
       .replay-controls-view{background:linear-gradient(180deg,rgba(18,24,29,.82),rgba(12,16,20,.94))!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -2497,38 +2528,88 @@
       .replay-controls-view .barbg .bar,.replay-controls-view .bar[data-hook="progbar"]{border-radius:6px!important;background:linear-gradient(90deg,var(--kic-b,#3b82c4),var(--kic-a,#7cc0ff))!important}
       .replay-controls-view .marker{border-radius:3px!important;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
       .replay-controls-view .timetooltip{border-radius:6px!important;background:rgba(10,14,18,.95)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff!important}
-      #kic-kamera{display:flex;align-items:center;gap:6px;margin:0 8px;color:#cfd8df;font:12px "Open Sans",Arial,sans-serif;white-space:nowrap}
-      #kic-kamera select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px 6px;font:inherit;max-width:150px;cursor:pointer;outline:0}
-      #kic-kamera select option{background:#1a2125;color:#fff}`;
-    let stil = null, kam = null, sec = null, imza = '';
+      #kic-kamera{margin:0 8px;flex:none}
+      #kic-kamera button{display:flex!important;align-items:center;gap:7px;padding:6px 10px 6px 9px!important;font:600 12px "Open Sans",Arial,sans-serif!important;white-space:nowrap;max-width:190px}
+      #kic-kamera button svg{flex:none;opacity:.9}
+      #kic-kamera button .ad{overflow:hidden;text-overflow:ellipsis}
+      #kic-kamera button.acik{background:var(--kic-b,#2f5f86)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+      #kic-kamera-panel{position:fixed;z-index:2147483000;min-width:210px;max-width:280px;max-height:min(60vh,420px);overflow:auto;padding:6px;border-radius:12px;
+        background:rgba(21,27,32,.97);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.55);font:13px "Open Sans",Arial,sans-serif;color:#e8ecf0;display:none}
+      #kic-kamera-panel::-webkit-scrollbar{width:8px}#kic-kamera-panel::-webkit-scrollbar-thumb{background:var(--kic-b,#5a7d9c);border-radius:4px}
+      #kic-kamera-panel .bas{padding:6px 8px 4px;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:#8fa0ad;font-weight:700}
+      #kic-kamera-panel .oge{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;cursor:pointer;user-select:none}
+      #kic-kamera-panel .oge:hover{background:rgba(255,255,255,.08)}
+      #kic-kamera-panel .oge.sec{background:var(--kic-b,#2f5f86);color:#fff}
+      #kic-kamera-panel .nokta{width:10px;height:10px;border-radius:50%;flex:none;background:#8a96a0;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+      #kic-kamera-panel .nokta.k{background:#e5584d}#kic-kamera-panel .nokta.m{background:#4d8fe5}#kic-kamera-panel .nokta.t{background:#fff}
+      #kic-kamera-panel .ayrac{height:1px;margin:6px 4px;background:rgba(255,255,255,.09)}
+      #kic-kamera-panel .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #kic-kamera-panel .anahtar{width:30px;height:17px;border-radius:9px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .15s}
+      #kic-kamera-panel .anahtar:after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+      #kic-kamera-panel .anahtar.ac{background:var(--kic-b,#3b82c4)}#kic-kamera-panel .anahtar.ac:after{left:15px}`;
+    const IKON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
+    const OK = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    let stil = null, kam = null, dugme = null, adEl = null, panel = null, imza = '';
+    const sec = v => { K.secim = v; imza = ''; kapat(); listele(); };
+    const kapat = () => { if (panel) panel.style.display = 'none'; };
+    const ac = () => {
+      if (!panel) {
+        panel = document.createElement('div'); panel.id = 'kic-kamera-panel';
+        document.body.appendChild(panel);
+        document.addEventListener('mousedown', e => { if (panel.style.display === 'block' && !panel.contains(e.target) && !(kam && kam.contains(e.target))) kapat(); }, true);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.style.display === 'block') { kapat(); e.stopPropagation(); } }, true);
+      }
+      panel.style.display = 'block'; imza = ''; listele();
+      const r = dugme.getBoundingClientRect(), w = panel.offsetWidth;
+      panel.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+      panel.style.bottom = (innerHeight - r.top + 8) + 'px';
+    };
     const kur = bar => {
       if (!stil) { stil = document.createElement('style'); stil.id = 'kic-replay-css'; stil.textContent = CSS; (document.head || document.documentElement).appendChild(stil); }
       kam = document.createElement('div'); kam.id = 'kic-kamera';
-      const yz = document.createElement('span'); yz.textContent = 'Kamera';
-      sec = document.createElement('select'); sec.title = 'Kamera takibi';
-      sec.onchange = () => { const v = sec.value; K.secim = v === '' ? null : v === 'top' ? 'top' : +v; sec.blur(); };
-      for (const ad of ['keydown', 'keyup', 'keypress']) sec.addEventListener(ad, e => e.stopPropagation());
-      kam.append(yz, sec);
-      const cik = bar.querySelector('[data-hook="leave"]');
-      bar.insertBefore(kam, cik || null);
+      dugme = document.createElement('button'); dugme.title = 'Kamera takibi';
+      dugme.innerHTML = IKON + '<span class="ad"></span>' + OK;
+      adEl = dugme.querySelector('.ad');
+      dugme.onclick = e => { e.stopPropagation(); panel && panel.style.display === 'block' ? kapat() : ac(); };
+      kam.appendChild(dugme);
+      bar.insertBefore(kam, bar.querySelector('[data-hook="leave"]') || null);
       imza = '';
     };
-    const listele = () => {
-      const o = K.oda, oy = o && o.K ? o.K.filter(z => z && z.I && z.D != null) : [];
-      const im = oy.map(z => z.Z + ':' + z.D + ':' + (z.fa && z.fa.ba)).join('|') + '#' + K.secim;
-      if (im === imza) return; imza = im;
-      sec.textContent = '';
-      const ekle = (deger, yazi, oyuncu) => { const op = new Option(yazi, deger); if (oyuncu) op.setAttribute('data-kic-oyuncu', '1'); sec.add(op); };
-      ekle('', 'Otomatik'); ekle('top', '⚽ Top');
-      for (const z of oy) ekle(String(z.Z), (z.fa && z.fa.ba === 1 ? '🔴 ' : z.fa && z.fa.ba === 2 ? '🔵 ' : '⚪ ') + z.D, true);
-      const v = K.secim == null ? '' : String(K.secim);
-      if (v !== '' && v !== 'top' && !oy.some(z => String(z.Z) === v)) K.secim = null;      // oyuncu replay'den çıktı
-      sec.value = K.secim == null ? '' : String(K.secim);
+    const oge = (yazi, nokta, secili, tikla, oyuncu) => {
+      const d = document.createElement('div'); d.className = 'oge' + (secili ? ' sec' : '');
+      if (nokta) { const n = document.createElement('span'); n.className = 'nokta ' + nokta; d.appendChild(n); }
+      const a = document.createElement('span'); a.className = 'ad'; a.textContent = yazi; if (oyuncu) a.setAttribute('data-kic-oyuncu', '1'); d.appendChild(a);
+      d.onclick = tikla; return d;
     };
+    function listele() {
+      const o = K.oda, oy = o && o.K ? o.K.filter(z => z && z.I && z.D != null) : [];
+      const sv = K.secim;
+      if (sv != null && sv !== 'top' && !oy.some(z => z.Z === sv)) K.secim = null;           // oyuncu replay'den çıktı
+      const im = oy.map(z => z.Z + ':' + z.D + ':' + (z.fa && z.fa.ba)).join('|') + '#' + K.secim + '#' + K.halo + '#' + (panel && panel.style.display);
+      if (im === imza) return; imza = im;
+      const secOy = K.secim != null && K.secim !== 'top' ? oy.find(z => z.Z === K.secim) : null;
+      adEl.textContent = K.secim == null ? 'Otomatik' : K.secim === 'top' ? 'Top' : (secOy ? secOy.D : 'Otomatik');
+      if (secOy) adEl.setAttribute('data-kic-oyuncu', '1'); else adEl.removeAttribute('data-kic-oyuncu');
+      dugme.classList.toggle('acik', K.secim != null);
+      if (!panel || panel.style.display !== 'block') return;
+      panel.textContent = '';
+      const b1 = document.createElement('div'); b1.className = 'bas'; b1.textContent = 'Kamera takibi'; panel.appendChild(b1);
+      panel.appendChild(oge('Otomatik', '', K.secim == null, () => sec(null)));
+      panel.appendChild(oge('Top', 't', K.secim === 'top', () => sec('top')));
+      if (oy.length) {
+        const ay = document.createElement('div'); ay.className = 'ayrac'; panel.appendChild(ay);
+        const b2 = document.createElement('div'); b2.className = 'bas'; b2.textContent = 'Oyuncular'; panel.appendChild(b2);
+        for (const z of oy) panel.appendChild(oge(z.D, z.fa && z.fa.ba === 1 ? 'k' : z.fa && z.fa.ba === 2 ? 'm' : '', K.secim === z.Z, () => sec(z.Z), true));
+      }
+      const ay2 = document.createElement('div'); ay2.className = 'ayrac'; panel.appendChild(ay2);
+      const h = oge('Takım halesi', '', false, () => { K.halo = !K.halo; try { localStorage.setItem('kic-halo', K.halo ? '1' : '0'); } catch (e) {} imza = ''; listele(); });
+      const an = document.createElement('span'); an.className = 'anahtar' + (K.halo ? ' ac' : ''); h.appendChild(an); h.title = 'Kırmızı / mavi takım halesi ve beyaz top';
+      panel.appendChild(h);
+    }
     setInterval(() => {
       const bar = document.querySelector('.replay-controls-view');
       K.aktif = !!bar;
-      if (!bar) { if (K.secim != null) K.secim = null; kam = null; return; }          // replay bitince kamera normale döner
+      if (!bar) { if (K.secim != null) K.secim = null; kam = null; if (panel) panel.style.display = 'none'; return; }          // replay bitince kamera normale döner
       if (!kam || !kam.isConnected) kur(bar);
       try { listele(); } catch (e) { console.error('[Iced Client] kamera listesi:', e); }
     }, 500);

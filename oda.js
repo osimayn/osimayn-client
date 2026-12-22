@@ -2719,9 +2719,10 @@
   const favKaydet = () => { try { localStorage.setItem('hx-fav', JSON.stringify(favler)); } catch (e) {} };
   let favEkleBtn = null, favListeBtn = null;
   function favButonlari() {
-    const cr = $$('button').find(b => /^create room$/i.test(b.textContent.trim()));
+    const cr = $('.roomlist-view [data-hook="create"]') || $$('.roomlist-view button').find(b => /^create room$/i.test(b.textContent.trim()));
     if (!cr) return;
-    if (favEkleBtn && favEkleBtn.isConnected) return;
+    if (favEkleBtn && favEkleBtn.isConnected && favEkleBtn.parentElement === cr.parentElement && favListeBtn && favListeBtn.parentElement === cr.parentElement) return;
+    for (const b of [favEkleBtn, favListeBtn]) if (b) b.remove();       // yanlış yerde / kopmuş kaldıysa yeniden kur
     const yap = () => { const b = cr.cloneNode(false); b.removeAttribute('data-hook'); b.style.marginTop = '8px'; return b; };
     favEkleBtn = yap(); favListeBtn = yap();
     favEkleBtn.onclick = () => {
