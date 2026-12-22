@@ -2720,6 +2720,7 @@
       const gizle = favGoster && !f;
       if (tr.style.display !== (gizle ? 'none' : '')) tr.style.display = gizle ? 'none' : '';
     }
+    if (odaSuz.aktif) odaSuzUygula();      // favori filtresi satırları açar; arama süzmesi üstüne tekrar uygulanır
     if (favEkleBtn && favEkleBtn.isConnected) {
       const T = window.__kicT || (x => x);
       const t1 = T(sonTiklanan && favler.includes(sonTiklanan) ? '★ Favoriden çıkar' : '★ Favori ekle');
