@@ -943,10 +943,11 @@
     const girdi = tipSon && tipSon.isConnected ? tipSon.querySelector('input') : null;
     const rows = satirlar(), gorunen = [];
     const v = girdi && odaSuz.aktif ? girdi.value.trim() : '';
-    if (!odaSuz.aktif && odaSuz.temiz) { odaSuz.temiz = false; for (const tr of rows) tr.style.display = ''; }
+    if (!odaSuz.aktif && odaSuz.temiz) { odaSuz.temiz = false; try { favFiltre(); } catch (e) { for (const tr of rows) tr.style.display = ''; } }
     const q = v && !odaLinkiMi(v) ? katla(v) : '';
     for (const tr of rows) {
-      const goster = !q || katla(odaAdi(tr)).includes(q);
+      let favGizli = false; try { favGizli = favGoster && !favler.includes(odaAdi(tr)); } catch (e) {}      // favori modunda favori olmayanlar gizli kalır
+      const goster = !favGizli && (!q || katla(odaAdi(tr)).includes(q));
       if (goster) { if (tr.style.display === 'none') tr.style.display = ''; gorunen.push(tr); }
       else if (tr.style.display !== 'none') tr.style.display = 'none';
     }
