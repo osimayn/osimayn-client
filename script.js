@@ -2460,7 +2460,7 @@
   // ---------- Replay: modern alt çubuk + kamera takibi (top / oyuncu) + takım halesi ----------
   (function () {
     const K = window.__kicKam = { secim: null, oda: null, aktif: false, halo: true, tak: new Map(), top: null };   // secim: null (oyunun kendi kamerası) | 'top' | oyuncu id
-    try { K.halo = localStorage.getItem('kic-halo') !== '0'; } catch (e) {}
+    K.halo = false;                                   // takım halesi kaldırıldı
     let kuruldu = false;
     // Çizim sınıfı (T) oluşturulurken örneği yakalanır; kamera hesabı (As), sınır kırpma (Go) ve disk çizimi (lm) sarılır
     Object.defineProperty(Object.prototype, 'Ya', {
@@ -2599,12 +2599,10 @@
       if (oy.length) {
         const ay = document.createElement('div'); ay.className = 'ayrac'; panel.appendChild(ay);
         const b2 = document.createElement('div'); b2.className = 'bas'; b2.textContent = 'Oyuncular'; panel.appendChild(b2);
-        for (const z of oy) panel.appendChild(oge(z.D, z.fa && z.fa.ba === 1 ? 'k' : z.fa && z.fa.ba === 2 ? 'm' : '', K.secim === z.Z, () => sec(z.Z), true));
+        const ba = z => z.fa && z.fa.ba === 1 ? 0 : z.fa && z.fa.ba === 2 ? 1 : 2;
+        const sirali = oy.map((z, i) => [z, i]).sort((p, q) => ba(p[0]) - ba(q[0]) || p[1] - q[1]).map(p => p[0]);
+        for (const z of sirali) panel.appendChild(oge(z.D, z.fa && z.fa.ba === 1 ? 'k' : z.fa && z.fa.ba === 2 ? 'm' : '', K.secim === z.Z, () => sec(z.Z), true));
       }
-      const ay2 = document.createElement('div'); ay2.className = 'ayrac'; panel.appendChild(ay2);
-      const h = oge('Takım halesi', '', false, () => { K.halo = !K.halo; try { localStorage.setItem('kic-halo', K.halo ? '1' : '0'); } catch (e) {} imza = ''; listele(); });
-      const an = document.createElement('span'); an.className = 'anahtar' + (K.halo ? ' ac' : ''); h.appendChild(an); h.title = 'Kırmızı / mavi takım halesi ve beyaz top';
-      panel.appendChild(h);
     }
     setInterval(() => {
       const bar = document.querySelector('.replay-controls-view');
