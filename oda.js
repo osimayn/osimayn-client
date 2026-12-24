@@ -958,7 +958,28 @@
   }
   // Oda adı arama: link kutusuna link/kod değil bir şey yazılırsa listede adı içeren odalar kalır (Türkçe harf farkı gözetilmez)
   const odaLinkiMi = v => /:\/\/|haxball\.com/i.test(v);
-  const katla = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/i̇/g, 'i');
+  // Süslü harfli oda adları (ʜᴘʟ, 𝐇𝐇𝐎, ＨＰＬ, 🅷🅿🅻, Cyrillic/Greek benzerleri...) düz harfe çevrilip öyle aranır
+  const BENZER = (() => {
+    const m = {};
+    const ekle = (kaynak, hedef) => { const a = Array.from(kaynak); for (let k = 0; k < a.length; k++) m[a[k]] = hedef[k]; };
+    ekle('ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ', 'abcdefghijklmnopqrstuvwyz');
+    ekle('ɢʜɴʀʏᴋ', 'ghnryk');
+    ekle('аавекмнорстухѕіјԁɡ', 'aabekmhopctyxsijdg');
+    ekle('αβεηικμνορτχυζ', 'abehikmvoptxyz');
+    ekle('ᗩᗷᑕᗪᕮᖴᘜᕼᒍᛕᒪᗰᑎᗝᑭᑫᖇᔕᑌᐯᗯ', 'abcdefghjklmnopqrsuvw');
+    ekle('ƅɓƈɗɠɦƙɱɲƥʠʂƭʋƴẓ', 'bbcdghkmnpqstvyz');
+    const aralik = (bas, a) => { for (let k = 0; k < 26; k++) m[String.fromCodePoint(bas + k)] = String.fromCharCode(a + k); };
+    // Unicode 'confusables' tablosundan (benzer görünen harfler) üretilmiş harf grupları: hedef -> o hedefe benzeyen karakterler
+    const GRUP = {"2":"𝟐𝟚𝟤𝟮𝟸ꝚƧϨꙄᒿꛯ","3":"𝈆𝟑𝟛𝟥𝟯𝟹ꞫȜƷꝪⳌЗӠ𖼻𑣊","4":"𝟒𝟜𝟦𝟰𝟺Ꮞ𑢯","5":"𝟓𝟝𝟧𝟱𝟻Ƽ𑢻","6":"𝟔𝟞𝟨𝟲𝟼ⳒбᏮ𑣕","7":"𝈒𝟕𝟟𝟩𝟳𝟽𐓒𑣆","8":"ଃ৪੪𞣋𝟖𝟠𝟪𝟴𝟾ȣȢ𐌚","9":"੧୨৭൭𝟗𝟡𝟫𝟵𝟿ꝮⳊ𑣌𑢬𑣖","a":"⍺ａ𝐚𝑎𝒂𝒶𝓪𝔞𝕒𝖆𝖺𝗮𝘢𝙖𝚊ɑα𝛂𝛼𝜶𝝰𝞪аＡ𝐀𝐴𝑨𝒜𝓐𝔄𝔸𝕬𝖠𝗔𝘈𝘼𝙰Α𝚨𝛢𝜜𝝖𝞐АᎪᗅꓮ𖽀𐊠","aa":"ꜳꜲ","ae":"æӕÆӔ","ao":"ꜵꜴ","ar":"🜇","au":"ꜷꜶ","av":"ꜹꜻꜸꜺ","ay":"ꜽꜼ","b":"𝐛𝑏𝒃𝒷𝓫𝔟𝕓𝖇𝖻𝗯𝘣𝙗𝚋ƄЬᏏᖯＢℬ𝐁𝐵𝑩𝓑𝔅𝔹𝕭𝖡𝗕𝘉𝘽𝙱ꞴΒ𝚩𝛣𝜝𝝗𝞑ВᏴᗷꓐ𐊂𐊡𐌁","bl":"Ы","c":"ｃⅽ𝐜𝑐𝒄𝒸𝓬𝔠𝕔𝖈𝖼𝗰𝘤𝙘𝚌ᴄϲⲥсꮯ𐐽🝌𑣲𑣩ＣⅭℂℭ𝐂𝐶𝑪𝒞𝓒𝕮𝖢𝗖𝘊𝘾𝙲ϹⲤСᏟꓚ𐊢𐌂𐐕𐔜","d":"ⅾⅆ𝐝𝑑𝒅𝒹𝓭𝔡𝕕𝖉𝖽𝗱𝘥𝙙𝚍ԁᏧᑯꓒⅮⅅ𝐃𝐷𝑫𝒟𝓓𝔇𝔻𝕯𝖣𝗗𝘋𝘿𝙳Ꭰᗞᗪꓓ","dz":"ǳʣǲǱ","e":"℮ｅℯⅇ𝐞𝑒𝒆𝓮𝔢𝕖𝖊𝖾𝗲𝘦𝙚𝚎ꬲеҽ⋿Ｅℰ𝐄𝐸𝑬𝓔𝔈𝔼𝕰𝖤𝗘𝘌𝙀𝙴Ε𝚬𝛦𝜠𝝚𝞔ЕⴹᎬꓰ𑢦𑢮𐊆","f":"𝐟𝑓𝒇𝒻𝓯𝔣𝕗𝖋𝖿𝗳𝘧𝙛𝚏ꬵꞙſẝք𝈓ℱ𝐅𝐹𝑭𝓕𝔉𝔽𝕱𝖥𝗙𝘍𝙁𝙵ꞘϜ𝟊ᖴꓝ𑣂𑢢𐊇𐊥𐔥","ff":"ﬀ","fi":"ﬁ","fl":"ﬂ","g":"ｇℊ𝐠𝑔𝒈𝓰𝔤𝕘𝖌𝗀𝗴𝘨𝙜𝚐ɡᶃƍց𝐆𝐺𝑮𝒢𝓖𝔊𝔾𝕲𝖦𝗚𝘎𝙂𝙶ԌᏀᏳꓖ","h":"ｈℎ𝐡𝒉𝒽𝓱𝔥𝕙𝖍𝗁𝗵𝘩𝙝𝚑һհᏂＨℋℌℍ𝐇𝐻𝑯𝓗𝕳𝖧𝗛𝘏𝙃𝙷Η𝚮𝛨𝜢𝝜𝞖ⲎНᎻᕼꓧ𐋏","i":"˛⍳ｉⅰℹⅈ𝐢𝑖𝒊𝒾𝓲𝔦𝕚𝖎𝗂𝗶𝘪𝙞𝚒ı𝚤ɪɩιιͺ𝛊𝜄𝜾𝝸𝞲іꙇӏꭵᎥ𑣃","ii":"ⅱ","ij":"ĳ","iv":"ⅳ","ix":"ⅸ","j":"ｊⅉ𝐣𝑗𝒋𝒿𝓳𝔧𝕛𝖏𝗃𝗷𝘫𝙟𝚓ϳјＪ𝐉𝐽𝑱𝒥𝓙𝔍𝕁𝕵𝖩𝗝𝘑𝙅𝙹ꞲͿЈᎫᒍꓙ","k":"𝐤𝑘𝒌𝓀𝓴𝔨𝕜𝖐𝗄𝗸𝘬𝙠𝚔KＫ𝐊𝐾𝑲𝒦𝓚𝔎𝕂𝕶𝖪𝗞𝘒𝙆𝙺Κ𝚱𝛫𝜥𝝟𝞙ⲔКᏦᛕꓗ𐔘","l":"׀∣⏽￨١۱𐌠𞣇𝟏𝟙𝟣𝟭𝟷ＩⅠℐℑ𝐈𝐼𝑰𝓘𝕀𝕴𝖨𝗜𝘐𝙄𝙸Ɩｌⅼℓ𝐥𝑙𝒍𝓁𝓵𝔩𝕝𝖑𝗅𝗹𝘭𝙡𝚕ǀΙ𝚰𝛪𝜤𝝞𝞘ⲒІӀוןا𞸀𞺀ﺎﺍߊⵏᛁꓲ𖼨𐊊𐌉𝈪Ⅼℒ𝐋𝐿𝑳𝓛𝔏𝕃𝕷𝖫𝗟𝘓𝙇𝙻ⳐᏞᒪꓡ𖼖𑢣𑢲𐐛𐔦","lj":"ǉĲǈǇ","ll":"‖∥Ⅱǁװ","lo":"Ю","ls":"ʪ","lt":"₶","lv":"Ⅳ","lx":"Ⅸ","lz":"ʫ","m":"ＭⅯℳ𝐌𝑀𝑴𝓜𝔐𝕄𝕸𝖬𝗠𝘔𝙈𝙼Μ𝚳𝛭𝜧𝝡𝞛ϺⲘМᎷᗰᛖꓟ𐊰𐌑","mb":"🝫","n":"𝐧𝑛𝒏𝓃𝓷𝔫𝕟𝖓𝗇𝗻𝘯𝙣𝚗ոռＮℕ𝐍𝑁𝑵𝒩𝓝𝔑𝕹𝖭𝗡𝘕𝙉𝙽Ν𝚴𝛮𝜨𝝢𝞜Ⲛꓠ𐔓","nj":"ǌǋǊ","no":"№","o":"ంಂംං०੦૦௦౦೦൦๐໐၀٥۵ｏℴ𝐨𝑜𝒐𝓸𝔬𝕠𝖔𝗈𝗼𝘰𝙤𝚘ᴏᴑꬽο𝛐𝜊𝝄𝝾𝞸σ𝛔𝜎𝝈𝞂𝞼ⲟоჿօסه𞸤𞹤𞺄ﻫﻬﻪﻩھﮬﮭﮫﮪہﮨﮩﮧﮦەഠဝ𐓪𑣈𑣗𐐬߀০୦〇𑓐𑣠𝟎𝟘𝟢𝟬𝟶Ｏ𝐎𝑂𝑶𝒪𝓞𝔒𝕆𝕺𝖮𝗢𝘖𝙊𝙾Ο𝚶𝛰𝜪𝝤𝞞ⲞОՕⵔዐଠ𐓂ꓳ𑢵𐊒𐊫𐐄𐔖","oe":"œŒ","oo":"∞ꝏꚙꝎꚘ","p":"⍴ｐ𝐩𝑝𝒑𝓅𝓹𝔭𝕡𝖕𝗉𝗽𝘱𝙥𝚙ρϱ𝛒𝛠𝜌𝜚𝝆𝝔𝞀𝞎𝞺𝟈ⲣрＰℙ𝐏𝑃𝑷𝒫𝓟𝔓𝕻𝖯𝗣𝘗𝙋𝙿Ρ𝚸𝛲𝜬𝝦𝞠ⲢРᏢᑭꓑ𐊕","q":"𝐪𝑞𝒒𝓆𝓺𝔮𝕢𝖖𝗊𝗾𝘲𝙦𝚚ԛգզℚ𝐐𝑄𝑸𝒬𝓠𝔔𝕼𝖰𝗤𝘘𝙌𝚀ⵕ","qe":"🜀","r":"𝐫𝑟𝒓𝓇𝓻𝔯𝕣𝖗𝗋𝗿𝘳𝙧𝚛ꭇꭈᴦⲅгꮁ𝈖ℛℜℝ𝐑𝑅𝑹𝓡𝕽𝖱𝗥𝘙𝙍𝚁ƦᎡᏒ𐒴ᖇꓣ𖼵","rn":"𑣣ⅿ𝐦𝑚𝒎𝓂𝓶𝔪𝕞𝖒𝗆𝗺𝘮𝙢𝚖𑜀","rs":"₨","s":"ｓ𝐬𝑠𝒔𝓈𝓼𝔰𝕤𝖘𝗌𝘀𝘴𝙨𝚜ꜱƽѕꮪ𑣁𐑈Ｓ𝐒𝑆𝑺𝒮𝓢𝔖𝕊𝕾𝖲𝗦𝘚𝙎𝚂ЅՏᏕᏚꓢ𖼺𐊖𐐠","st":"ﬆ","t":"𝐭𝑡𝒕𝓉𝓽𝔱𝕥𝖙𝗍𝘁𝘵𝙩𝚝⊤⟙🝨Ｔ𝐓𝑇𝑻𝒯𝓣𝔗𝕋𝕿𝖳𝗧𝘛𝙏𝚃Τ𝚻𝛵𝜯𝝩𝞣ⲦТᎢꓔ𖼊𑢼𐊗𐊱𐌕","t3":"Ꜩ","tf":"ꝷ","ts":"ʦ","u":"𝐮𝑢𝒖𝓊𝓾𝔲𝕦𝖚𝗎𝘂𝘶𝙪𝚞ꞟᴜꭎꭒʋυ𝛖𝜐𝝊𝞄𝞾ս𐓶𑣘∪⋃𝐔𝑈𝑼𝒰𝓤𝔘𝕌𝖀𝖴𝗨𝘜𝙐𝚄Սሀ𐓎ᑌꓴ𖽂𑢸","ue":"ᵫ","uo":"ꭣ","v":"∨⋁ｖⅴ𝐯𝑣𝒗𝓋𝓿𝔳𝕧𝖛𝗏𝘃𝘷𝙫𝚟ᴠν𝛎𝜈𝝂𝝼𝞶ѵט𑜆ꮩ𑣀𝈍٧۷Ⅴ𝐕𝑉𝑽𝒱𝓥𝔙𝕍𝖁𝖵𝗩𝘝𝙑𝚅ѴⴸᏙᐯꛟꓦ𖼈𑢠𐔝","vb":"🝬","vi":"ⅵ","vl":"Ⅵ","w":"ɯ𝐰𝑤𝒘𝓌𝔀𝔴𝕨𝖜𝗐𝘄𝘸𝙬𝚠ᴡѡԝա𑜊𑜎𑜏ꮃ𑣯𑣦𝐖𝑊𝑾𝒲𝓦𝔚𝕎𝖂𝖶𝗪𝘞𝙒𝚆ԜᎳᏔꓪ","x":"᙮×⤫⤬⨯ｘⅹ𝐱𝑥𝒙𝓍𝔁𝔵𝕩𝖝𝗑𝘅𝘹𝙭𝚡хᕁᕽ᙭╳𐌢𑣬ＸⅩ𝐗𝑋𝑿𝒳𝓧𝔛𝕏𝖃𝖷𝗫𝘟𝙓𝚇ꞳΧ𝚾𝛸𝜲𝝬𝞦ⲬХⵝᚷꓫ𐊐𐊴𐌗𐔧","xi":"ⅺ","xl":"Ⅺ","y":"ɣᶌｙ𝐲𝑦𝒚𝓎𝔂𝔶𝕪𝖞𝗒𝘆𝘺𝙮𝚢ʏỿꭚγℽ𝛄𝛾𝜸𝝲𝞬уүყ𑣜Ｙ𝐘𝑌𝒀𝒴𝓨𝔜𝕐𝖄𝖸𝗬𝘠𝙔𝚈Υϒ𝚼𝛶𝜰𝝪𝞤ⲨУҮᎩᎽꓬ𖽃𑢤𐊲","z":"𝐳𝑧𝒛𝓏𝔃𝔷𝕫𝖟𝗓𝘇𝘻𝙯𝚣ᴢꮓ𑣄𐋵𑣥Ｚℤℨ𝐙𝑍𝒁𝒵𝓩𝖅𝖹𝗭𝘡𝙕𝚉Ζ𝚭𝛧𝜡𝝛𝞕Ꮓꓜ𑢩"};
+    for (const hedef in GRUP) for (const h of GRUP[hedef]) if (!m[h]) m[h] = hedef;
+    aralik(0x1F150, 97); aralik(0x1F170, 97); aralik(0x1F130, 97); aralik(0x1F1E6, 97);   // daire içi / kare içi / bölgesel harfler
+    return m;
+  })();
+  const katla = s => Array.from(String(s).normalize('NFKD')).map(h => BENZER[h] || BENZER[h.toLocaleLowerCase()] || h).join('')
+    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/i̇/g, 'i')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[l1|]/g, 'i');
+  const bitisik = s => s.replace(/[^\p{L}\p{N}]/gu, '');
+  const odaEsles = (ad, q) => { const n = katla(ad); if (n.includes(q)) return true; const bq = bitisik(q); return !!bq && bitisik(n).includes(bq); };
   const odaSuz = { aktif: ls('kic-odaara', '0') === '1' };
   function odaSuzUygula() {
     const girdi = tipSon && tipSon.isConnected ? tipSon.querySelector('input') : null;
@@ -968,7 +989,7 @@
     const q = v && !odaLinkiMi(v) ? katla(v) : '';
     for (const tr of rows) {
       let favGizli = false; try { favGizli = favGoster && !favler.includes(odaAdi(tr)); } catch (e) {}      // favori modunda favori olmayanlar gizli kalır
-      const goster = !favGizli && (!q || katla(odaAdi(tr)).includes(q));
+      const goster = !favGizli && (!q || odaEsles(odaAdi(tr), q));
       if (goster) { if (tr.style.display === 'none') tr.style.display = ''; gorunen.push(tr); }
       else if (tr.style.display !== 'none') tr.style.display = 'none';
     }
