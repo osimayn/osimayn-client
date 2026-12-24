@@ -205,6 +205,10 @@
   }
   if (!['yok', 'duz', 'resim'].includes(ayar.saha)) ayar.saha = 'yok';
 
+  // Performans testi: Client > Detay'dan açılınca tüm çizim kancaları pas geçilir (forma/top/saha temaları çalışmaz)
+  let kancaKapali = false;
+  const kancaOku = () => { try { kancaKapali = localStorage.getItem('kic-kanca-kapali') === '1'; } catch (e) {} };
+  kancaOku(); window.addEventListener('kic-kanca', kancaOku);
   const P = CanvasRenderingContext2D.prototype;
   const orj = {
     fillRect: P.fillRect, fillText: P.fillText, strokeText: P.strokeText,
@@ -252,6 +256,7 @@
   }
 
   P.fillRect = function (x, y, w, h) {
+    if (kancaKapali) return orj.fillRect.apply(this, arguments);
     const c = this.canvas;
     if (!boyaniyor && kitMi(c)) kitKaydi(c).cizgiler.push(String(this.fillStyle));
     // Ekranın tamamını kaplayan düz renk = sahanın dış zemini (arka planı olmayan haritalarda tüm zemin)
@@ -272,6 +277,7 @@
     });
   }
   P.fillText = function (txt, x, y) {
+    if (kancaKapali) return orj.fillText.apply(this, arguments);
     yaziKaydet(this, 'fill', arguments);
     isimYakala(this, txt, x, y);
     return orj.fillText.apply(this, arguments);
@@ -316,7 +322,7 @@
     else { dx = a[1] || 0; dy = a[2] || 0; dw = img.width; dh = img.height; }
     return ctx.getTransform().transformPoint({ x: dx + dw / 2, y: dy + dh / 2 });
   }
-  P.strokeText = function () { yaziKaydet(this, 'stroke', arguments); return orj.strokeText.apply(this, arguments); };
+  P.strokeText = function () { if (kancaKapali) return orj.strokeText.apply(this, arguments); yaziKaydet(this, 'stroke', arguments); return orj.strokeText.apply(this, arguments); };
 
   function kitBitti(c, k) {
     k.acik = false;
@@ -876,6 +882,7 @@
   }
 
   P.createPattern = function (img) {
+    if (kancaKapali) return orj.createPattern.apply(this, arguments);
     const ham = kitler.get(img);
     if (ham && ham.acik && !boyaniyor) kitBitti(img, ham);   // yoksa bir kare orijinal renk görünür
     const p = orj.createPattern.apply(this, arguments);
@@ -894,6 +901,7 @@
   }
 
   P.fill = function () {
+    if (kancaKapali) return orj.fill.apply(this, arguments);
     const fs = this.fillStyle;
     if (typeof fs === 'object' && fs && this.canvas.isConnected) {
       if (ayar.saha !== 'yok' && zeminDesen.has(fs)) return zeminCiz(this, arguments);
@@ -970,6 +978,7 @@
     return okOnbellek.f ? okOnbellek.f.renkler[0] : null;
   }
   P.drawImage = function (img) {
+    if (kancaKapali) return orj.drawImage.apply(this, arguments);
     if (kitler.has(img) && this.canvas.isConnected) {
       const p = hedefMerkez(this, arguments, img);
       konumKaydet(img, this.getTransform().e + (typeof arguments[1] === 'number' ? arguments[1] : 0), p.y);
@@ -983,6 +992,7 @@
   };
 
   function kareBitti() {
+    if (kancaKapali) { kare = new Map(); kareKit = []; kareIsim = []; requestAnimationFrame(kareBitti); return; }
     if (topOrtada && kare.size === 2) {
       const [[a, ax], [b, bx]] = [...kare];
       if (Math.max(...ax) < 0 && Math.min(...bx) > 0) oyVer(a, b);
@@ -1114,12 +1124,14 @@
   const arcHam = { x: 0, y: 0, r: 0 };   // her arc'ta yeni nesne oluşturmamak için
   // Görünmez top (renk -1) boyanmaz, sadece siyah kenarı çizilir: sırayı yine o alır, direk top sanılmasın
   P.stroke = function () {
+    if (kancaKapali) return orj.stroke.apply(this, arguments);
     if (sonArc && sonArc.tam && !boyaniyor && this.canvas.isConnected && this.canvas.width > 300 &&
         typeof this.fillStyle === 'string' && this.strokeStyle === '#000000') ilkDisk();
     return orj.stroke.apply(this, arguments);
   };
-  P.beginPath = function () { sonArc = null; return orj.beginPath.apply(this, arguments); };
+  P.beginPath = function () { if (kancaKapali) return orj.beginPath.apply(this, arguments); sonArc = null; return orj.beginPath.apply(this, arguments); };
   P.arc = function (x, y, r) {
+    if (kancaKapali) return orj.arc.apply(this, arguments);
     if (!boyaniyor) { arcHam.x = x; arcHam.y = y; arcHam.r = r; arcHam.tam = arguments[3] === 0 && arguments[4] === 2 * Math.PI; sonArc = arcHam; }
     return orj.arc.apply(this, arguments);
   };
@@ -1150,7 +1162,7 @@
         const dd = (o.x - d.x) ** 2 + (o.y - d.y) ** 2;
         if (dd < ed) { ed = dd; en = o; }
       }
-      if (en && ed < 150 * 150) { d.onceki = en; dxs.push(d.x - en.x); dys.push(d.y - en.y); }
+      if (en && ed < 150 * 150) { dxs.push(d.x - en.x); dys.push(d.y - en.y); }
     }
     kamera.x = dxs.length >= 3 ? ortanca(dxs) : 0;
     kamera.y = dys.length >= 3 ? ortanca(dys) : 0;
