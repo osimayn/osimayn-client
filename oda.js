@@ -979,7 +979,9 @@
     .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/i̇/g, 'i')
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[l1|]/g, 'i');
   const bitisik = s => s.replace(/[^\p{L}\p{N}]/gu, '');
-  const odaEsles = (ad, q) => { const n = katla(ad); if (n.includes(q)) return true; const bq = bitisik(q); return !!bq && bitisik(n).includes(bq); };
+  // Tanınmayan (ASCII olmayan) harfler joker sayılır: GΩLΩXY gibi süslü yazımlar "galaxy" ile bulunur
+  const jokerVar = (n, q) => { if (!q || n.length < q.length) return false; for (let i = 0; i + q.length <= n.length; i++) { let ok = true; for (let k = 0; k < q.length; k++) { const h = n[i + k]; if (h !== q[k] && h.charCodeAt(0) < 128) { ok = false; break; } } if (ok) return true; } return false; };
+  const odaEsles = (ad, q) => { const n = katla(ad); if (n.includes(q)) return true; const bq = bitisik(q), bn = bitisik(n); return !!bq && (bn.includes(bq) || jokerVar(bn, bq)); };
   const odaSuz = { aktif: ls('kic-odaara', '0') === '1' };
   function odaSuzUygula() {
     const girdi = tipSon && tipSon.isConnected ? tipSon.querySelector('input') : null;
@@ -987,6 +989,11 @@
     const v = girdi && odaSuz.aktif ? girdi.value.trim() : '';
     if (!odaSuz.aktif && odaSuz.temiz) { odaSuz.temiz = false; try { favFiltre(); } catch (e) { for (const tr of rows) tr.style.display = ''; } }
     const q = v && !odaLinkiMi(v) ? katla(v) : '';
+    if (q !== odaSuz.sonQ) {                                   // arama değişince liste en üste alınır (aşağıdayken boş ekran görünmesin)
+      odaSuz.sonQ = q;
+      let p = rows[0] && rows[0].parentElement;
+      while (p && p !== document.body) { if (p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { p.scrollTop = 0; break; } p = p.parentElement; }
+    }
     for (const tr of rows) {
       let favGizli = false; try { favGizli = favGoster && !favler.includes(odaAdi(tr)); } catch (e) {}      // favori modunda favori olmayanlar gizli kalır
       const goster = !favGizli && (!q || odaEsles(odaAdi(tr), q));
