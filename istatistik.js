@@ -394,13 +394,11 @@ function panelKur(hesapla) {
     // gidilen yol: soluk kırmızı çizgi, aynı yerden tekrar geçildikçe üst üste binip koyulaşır
     const yol = o.yol, ac = A.c;
     ac.save(); ac.beginPath(); ac.rect(A.px, A.py, A.pw, A.ph); ac.clip();
-    ac.lineCap = ac.lineJoin = 'round'; ac.lineWidth = Math.max(3.5, A.pw / 75); ac.strokeStyle = 'rgba(225,45,45,.22)';
+    ac.lineCap = 'butt'; ac.lineJoin = 'round'; ac.lineWidth = Math.max(3.5, A.pw / 75); ac.strokeStyle = 'rgba(235,45,45,.25)';
     for (let i = 2; i < yol.length; i += 2) {
       if (Math.abs(yol[i] - yol[i - 2]) + Math.abs(yol[i + 1] - yol[i - 1]) > 140) continue;      // gol sonrası dizilişteki sıçramalar çizilmez
       ac.beginPath(); ac.moveTo(A.X(yol[i - 2]), A.Y(yol[i - 1])); ac.lineTo(A.X(yol[i]), A.Y(yol[i + 1])); ac.stroke();
     }
-    ac.fillStyle = 'rgba(235,60,60,.4)';
-    for (let i = 0; i < yol.length; i += 2) { ac.beginPath(); ac.arc(A.X(yol[i]), A.Y(yol[i + 1]), ac.lineWidth * .55, 0, 7); ac.fill(); }
     ac.restore();
     // kick / pas / şut
     const isabetli = o.sutlar.filter(q => q[4]);
