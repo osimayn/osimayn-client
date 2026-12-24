@@ -640,16 +640,25 @@
     // Replay'deki duraklatmalar (P): olay akışı okunur, hiçbir şey uygulanmaz; sonra okuma konumu geri konur
     const pauseTara = () => {
       if (!r.Sc || typeof r.dm !== 'function') return;
-      const poz = r.Sc.a, ug = r.ug, vg = r.vg, liste = []; let bas = -1, n = 0;
+      const poz = r.Sc.a, ug = r.ug, vg = r.vg; let n = 0;
+      const adaylar = [];                                   // boolean 'Pf' alanlı tüm olaylar (küçültülmüş isimler başka olaylarla çakışabilir: admin verme, takım kilidi...)
       try {
         while (r.ug != null && n++ < 500000) {
           const o = r.ug;
-          if (typeof o.Pf === 'boolean') { if (o.Pf) { if (bas < 0) bas = r.vg; } else if (bas >= 0) { liste.push([bas, r.vg]); bas = -1; } }
+          if (typeof o.Pf === 'boolean') adaylar.push({ o, t: r.vg, imza: (o.constructor && o.constructor.name || '?') + '|' + Object.keys(o).sort().join(',') });
           r.dm();
         }
-        if (bas >= 0) liste.push([bas, r.Bf]);
       } finally { r.Sc.a = poz; r.ug = ug; r.vg = vg; }
-      r.kicPause = liste;
+      // Duraklatma olayında sadece gönderen + boolean vardır; admin değişimi gibi olaylarda ayrıca hedef oyuncu alanı olur -> en az alanlı imzalar alınır
+      const say = {}; for (const a of adaylar) say[a.imza] = (say[a.imza] || 0) + 1;
+      const alanSay = i => i.split('|')[1].split(',').length;
+      const enAz = adaylar.length ? Math.min(...adaylar.map(a => alanSay(a.imza))) : 0;
+      const secilen = adaylar.filter(a => alanSay(a.imza) === enAz);
+      try { if (window.__kicPauseLog) console.log('[Iced Client] pause adayları', say, 'seçilen alan sayısı', enAz); } catch (e) {}
+      const liste = []; let bas = -1;
+      for (const a of secilen) { if (a.o.Pf) { if (bas < 0) bas = a.t; } else if (bas >= 0) { liste.push([bas, a.t]); bas = -1; } }
+      if (bas >= 0) liste.push([bas, r.Bf]);
+      r.kicPause = liste; r.kicPauseSay = say;
     };
     Object.defineProperty(r, 'A', { configurable: true, writable: true, value: function () {
       if (!this.kicTara) { this.kicTara = 1; try { pauseTara(); } catch (e) { console.error('[Iced Client] pause tarama:', e); } }
