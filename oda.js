@@ -2508,16 +2508,6 @@
     };
     kaydirSatir('Avatar opaklığı', 'kic-av-opak', 10, 100, 100);
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
-    // vuruş çemberi rengi
-    {
-      const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:10px;align-items:center;padding:7px 2px;user-select:none';
-      const yz = document.createElement('span'); yz.textContent = 'Vuruş çemberi'; yz.style.cssText = 'flex:0 0 100px;white-space:nowrap';
-      const re = document.createElement('input'); re.type = 'color'; re.value = cemberRenk || '#ffffff'; re.style.cssText = 'flex:1;min-width:0;height:30px;padding:2px;background:rgba(0,0,0,.35);border:1px solid #fff4;border-radius:4px;cursor:pointer';
-      const sf = document.createElement('button'); sf.textContent = 'Beyaz'; sf.dataset.kicSw = 1; sf.style.cssText = 'flex:none;background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font:inherit';
-      re.oninput = () => cemberYaz(re.value.toLowerCase() === '#ffffff' ? '' : re.value);
-      sf.onclick = () => { re.value = '#ffffff'; cemberYaz(''); };
-      d.append(yz, re, sf); bolum.detay.appendChild(d);
-    }
     satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
     satir('Performans testi: çizim kancalarını kapat (forma / top / saha temaları çalışmaz)', () => ls('kic-kanca-kapali', '0') === '1', v => { kaydetAyar('kic-kanca-kapali', v); window.dispatchEvent(new Event('kic-kanca')); }, bolum.detay);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
@@ -2697,24 +2687,6 @@
     }
   }
   setInterval(() => { try { hizliDugmeler(); } catch (e) { hataYaz('hizli', e); } }, 400);
-
-  // ---------- Vuruş çemberi rengi: tuşa basınca oyuncunun çevresi beyaz olur, istenen renge çevrilir ----------
-  // Haxball bu çizgiyi strokeStyle = "white" ile çizer; yalnızca bu tam değer değiştirilir (normal çizim maliyeti ihmal edilir)
-  let cemberRenk = ls('kic-cember', ''), cemberKuruldu = false;
-  const cemberYaz = v => { cemberRenk = /^#[0-9a-f]{6}$/i.test(v) ? v : ''; try { localStorage.setItem('kic-cember', cemberRenk); } catch (e) {} if (cemberRenk) cemberKur(); };
-  function cemberKur() {
-    if (cemberKuruldu) return; cemberKuruldu = true;
-    const P = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(P, 'strokeStyle'), st = P.stroke;
-    if (!d || !d.set) return;
-    Object.defineProperty(P, 'strokeStyle', { configurable: true, enumerable: true, get: d.get, set: function (v) {
-      if (cemberRenk && v === 'white') { d.set.call(this, cemberRenk); this.__kw = 1; } else { d.set.call(this, v); if (this.__kw) this.__kw = 0; }
-    } });
-    P.stroke = function () {
-      if (this.__kw && this.globalAlpha < 1) { d.set.call(this, 'white'); const r = st.apply(this, arguments); d.set.call(this, cemberRenk || 'white'); return r; }   // soluk beyaz halka (alfa < 1) değişmez
-      return st.apply(this, arguments);
-    };
-  }
-  if (cemberRenk) cemberKur();
 
   // ---------- Harita seçme penceresinde arama ----------
   setInterval(() => {
