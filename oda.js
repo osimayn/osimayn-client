@@ -2519,6 +2519,7 @@
       d.append(yz, re, sf); bolum.detay.appendChild(d);
     }
     satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
+    satir('Performans testi: çizim kancalarını kapat (forma / top / saha temaları çalışmaz)', () => ls('kic-kanca-kapali', '0') === '1', v => { kaydetAyar('kic-kanca-kapali', v); window.dispatchEvent(new Event('kic-kanca')); }, bolum.detay);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
     bolum.video.appendChild(gorusSatiri());
