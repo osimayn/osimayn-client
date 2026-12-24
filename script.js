@@ -14,6 +14,67 @@
 (function () {
   'use strict';
 
+  // ---------- Performans ölçümü (Ctrl+Shift+P ile başlat / bitir; kapalıyken maliyeti yok) ----------
+  // Client'ın zamanlayıcılarını ve canvas kancalarını sayar, uzun takılmaları (long task) hangi işin yaptığıyla eşleştirir.
+  const PROF = window.__kicProf = { acik: false, tablo: new Map(), halka: [], uzun: [], gozlem: null, t0: 0 };
+  (() => {
+    const sI = window.setInterval;
+    const etiket = f => {
+      let yer = '';
+      try { const m = /([\w.-]+\.js|<anonymous>):(\d+)/.exec((new Error()).stack.split('\n').slice(3).join('\n')); if (m) yer = m[1] + ':' + m[2]; } catch (e) {}
+      return yer + ' ' + String(f).replace(/\s+/g, ' ').slice(0, 70);
+    };
+    window.setInterval = function (f, ms, ...r) {
+      if (typeof f !== 'function') return sI.call(window, f, ms, ...r);
+      const ad = 'interval ' + (ms | 0) + 'ms ' + etiket(f);
+      return sI.call(window, function () {
+        if (!PROF.acik) return f.apply(this, arguments);
+        const t = performance.now();
+        try { return f.apply(this, arguments); } finally { PROF.kaydet(ad, t, performance.now() - t); }
+      }, ms, ...r);
+    };
+  })();
+  PROF.kaydet = (ad, t, d) => {
+    let k = PROF.tablo.get(ad); if (!k) PROF.tablo.set(ad, k = { n: 0, top: 0, en: 0 });
+    k.n++; k.top += d; if (d > k.en) k.en = d;
+    const h = PROF.halka; h.push([ad, t, d]); if (h.length > 4000) h.splice(0, 1000);
+  };
+  const canvasAdlari = ['fillRect', 'fillText', 'strokeText', 'drawImage', 'fill', 'stroke', 'createPattern', 'getImageData', 'putImageData'];
+  let canvasOrj = null;
+  PROF.baslat = () => {
+    PROF.tablo = new Map(); PROF.halka = []; PROF.uzun = []; PROF.t0 = performance.now(); PROF.kareler = [0, 0, 0];
+    const P2 = CanvasRenderingContext2D.prototype; canvasOrj = {};
+    for (const k of canvasAdlari) {
+      const f = P2[k]; if (typeof f !== 'function') continue;
+      canvasOrj[k] = f;
+      const ad = 'canvas.' + k + (/\[native code\]/.test(Function.prototype.toString.call(f)) ? '' : ' (client kancalı)');
+      P2[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { PROF.kaydet(ad, t, performance.now() - t); } };
+    }
+    try {
+      PROF.gozlem = new PerformanceObserver(l => { for (const e of l.getEntries()) PROF.uzun.push([e.startTime, e.duration]); });
+      PROF.gozlem.observe({ entryTypes: ['longtask'] });
+    } catch (e) {}
+    let son = performance.now();           // kare süreleri
+    const kare = t => { if (!PROF.acik) return; const d = t - son; son = t; PROF.kareler[0]++; if (d > 25) PROF.kareler[1]++; if (d > 50) PROF.kareler[2]++; requestAnimationFrame(kare); };
+    PROF.acik = true; requestAnimationFrame(kare);
+  };
+  PROF.bitir = () => {
+    PROF.acik = false;
+    const P2 = CanvasRenderingContext2D.prototype; if (canvasOrj) for (const k in canvasOrj) P2[k] = canvasOrj[k]; canvasOrj = null;
+    try { PROF.gozlem && PROF.gozlem.disconnect(); } catch (e) {}
+    const sn = (performance.now() - PROF.t0) / 1000, y = [];
+    y.push(`Ölçüm: ${sn.toFixed(0)} sn  |  kare: ${PROF.kareler[0]}  |  >25ms kare: ${PROF.kareler[1]}  |  >50ms kare: ${PROF.kareler[2]}  |  uzun görev (>50ms): ${PROF.uzun.length}`);
+    y.push('', 'İş                                                                 çağrı   toplam ms  ort ms  en uzun');
+    const satir = [...PROF.tablo.entries()].sort((a, b) => b[1].top - a[1].top).slice(0, 25);
+    for (const [ad, k] of satir) y.push(`${ad.slice(0, 66).padEnd(66)} ${String(k.n).padStart(6)} ${k.top.toFixed(1).padStart(10)} ${(k.top / k.n).toFixed(3).padStart(7)} ${k.en.toFixed(1).padStart(8)}`);
+    y.push('', 'En uzun takılmalar ve o sırada çalışan client işleri:');
+    for (const [bas, sure] of PROF.uzun.slice().sort((a, b) => b[1] - a[1]).slice(0, 8)) {
+      const is = PROF.halka.filter(([, t, d]) => t < bas + sure && t + d > bas - 5).sort((a, b) => b[2] - a[2]).slice(0, 3).map(([ad, , d]) => `${ad.slice(0, 50)} ${d.toFixed(1)}ms`);
+      y.push(`  ${((bas - PROF.t0) / 1000).toFixed(1)}. sn  ${sure.toFixed(0)}ms  →  ${is.length ? is.join(' | ') : '(client işi bulunamadı: oyunun kendisi ya da tarayıcı)'}`);
+    }
+    return y.join('\n');
+  };
+
   // ---------- Dil (Türkçe / English) ----------
   // Yazılar Türkçe yazıldığı için İngilizce seçilince sözlükten çevrilir (sayfadaki client yazıları + T() ile çağıranlar)
   const KIC_DIL_API = (() => {

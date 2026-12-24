@@ -243,6 +243,16 @@
     }
   }, 200);
 
+  // Performans ölçümü: Ctrl+Shift+P başlatır, tekrar basınca bitirip raporu panoya kopyalar (motoru script.js'te)
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey && e.shiftKey && e.code === 'KeyP') || !window.__kicProf) return;
+    e.preventDefault();
+    const p = window.__kicProf;
+    if (!p.acik) { p.baslat(); bildirim('Ölçüm başladı: normal oyna, bitince tekrar Ctrl+Shift+P'); return; }
+    const rapor = p.bitir();
+    try { navigator.clipboard.writeText(rapor).then(() => bildirim('Rapor kopyalandı, bana yapıştır'), () => bildirim('Kopyalanamadı')); } catch (er) { bildirim('Kopyalanamadı'); }
+  }, true);
+
   // Destek: Ctrl+Shift+D = ekrandaki kutuların renk dökümünü panoya kopyalar
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey && e.shiftKey && e.code === 'KeyD')) return;
