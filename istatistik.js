@@ -427,7 +427,14 @@ function panelKur(hesapla) {
     }
   }
   const goster = () => { if (maclar.length) ciz(maclar[no]); };
-  const ac = () => { kur(); perde.style.display = 'flex'; goster(); };
+  const ac = () => { kur(); perde.style.display = 'flex'; if (yukleniyor) yukGoster(); else goster(); };
+  let yukEl = null;
+  function yukGoster() {                       // yüklenirken haritalar/tablolar yok, sadece ortada "Yükleniyor %N"
+    if (!yukEl) return;
+    tuval.width = tuval.height = 0; tuval.style.width = '0'; if (sag) sag.style.display = 'none';
+    yukEl.style.display = 'block'; yukEl.textContent = yukMetin;
+  }
+  let yukMetin = '';
   const kapat = () => { if (perde) perde.style.display = 'none'; };
   const acik = () => !!perde && perde.style.display !== 'none';
   const dugme = (yazi, is) => { const b = document.createElement('button'); b.textContent = yazi; b.dataset.kicSw = 1; b.style.cssText = 'background:var(--kic-b,#244967);color:#fff;border:0;border-radius:5px;padding:6px 14px;cursor:pointer;font:700 13px \'Open Sans\',Arial,sans-serif'; b.onmousedown = e => e.preventDefault(); b.onclick = is; return b; };
@@ -459,6 +466,8 @@ function panelKur(hesapla) {
       const sr = satirlar.find(a => x >= a.x0 && x <= a.x0 + a.w && y > a.y0 && y < a.y1);      // oyuncu satırına basınca sağda onun haritaları; sayıya basınca o türün haritası
       if (sr) { secili = sr.key; const h = sr.sut.findIndex(sx => Math.abs(x - sx) < 21); if (h >= 0) mod = MODLAR[h]; goster(); }
     }; govde.appendChild(tuval);
+    yukEl = document.createElement('div'); yukEl.style.cssText = 'display:none;padding:70px 90px;font:600 18px \'Open Sans\',Arial,sans-serif;color:#9fb0b9;text-align:center;min-width:300px';
+    govde.appendChild(yukEl);
     // sağ bölüm: üstte ısı haritası, altta kick / pas / şut haritası
     sag = document.createElement('div'); sag.style.cssText = `width:${SAG}px;flex:none;margin-left:12px;display:none;flex-direction:column;gap:8px`;
     isiTuval = document.createElement('canvas'); modTuval = document.createElement('canvas');
@@ -477,7 +486,6 @@ function panelKur(hesapla) {
     if (!leave) { if (stats) stats.style.display = 'none'; kapat(); return; }
     if (!stats) {
       stats = dugme('Stats', () => (acik() ? kapat() : ac()));
-      if (yukleniyor) stats.textContent = KT('Yükleniyor');
       stats.id = 'kic-stats-dugme';
       stats.onmouseenter = () => { stats.style.filter = 'brightness(1.3)'; };
       stats.onmouseleave = () => { stats.style.filter = ''; };
@@ -488,7 +496,7 @@ function panelKur(hesapla) {
       left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', top: (r.top - r.height - 9) + 'px',
       font: g.font, color: g.color, background: g.backgroundColor, border: g.border, borderRadius: g.borderRadius });
   }
-  const yuzde = o => { if (stats) stats.textContent = KT('Yükleniyor %' + Math.min(99, Math.floor(o * 100))); };
+  const yuzde = o => { yukMetin = KT('Yükleniyor %' + Math.min(99, Math.floor(o * 100))); if (yukEl && acik()) yukGoster(); };
   async function yukle(dosya) {
     if (!dosya || !/\.hbr2$/i.test(dosya.name || '')) return;
     const anahtar = dosya.name + dosya.size;
@@ -496,17 +504,17 @@ function panelKur(hesapla) {
     sonDosya = anahtar; sonT = Date.now();
     const benim = ++sira;
     try {
-      kur(); kapat(); var_ = true; maclar = []; no = 0; tuval.width = tuval.height = 0; tuval.style.width = '0'; sayac.textContent = ''; for (const b of oklar) b.style.display = 'none'; durum.textContent = KT('İstatistikler yükleniyor…');
+      kur(); kapat(); var_ = true; maclar = []; no = 0; tuval.width = tuval.height = 0; tuval.style.width = '0'; sayac.textContent = ''; for (const b of oklar) b.style.display = 'none'; durum.textContent = ''; yukMetin = KT('Yükleniyor %0'); if (sag) sag.style.display = 'none';
       const veri = new Uint8Array(await dosya.arrayBuffer());
-      yukleniyor = true; yuzde(0);
+      yukleniyor = true; yuzde(0); if (acik()) yukGoster();
       const sonuc = await hesapla(veri, o => { if (benim === sira) yuzde(o); });
       if (benim !== sira) return;                                        // bu arada başka rec yüklendi
-      maclar = sonuc; no = 0; yukleniyor = false; if (stats) stats.textContent = 'Stats';
+      maclar = sonuc; no = 0; yukleniyor = false; if (yukEl) yukEl.style.display = 'none';
       durum.textContent = maclar.length ? '' : KT('Bu recte maç bulunamadı');
       if (acik()) goster();
     } catch (e) {
       console.error('[Iced Client] istatistik:', e);
-      if (benim === sira && durum) { yukleniyor = false; durum.textContent = KT('Bu rec okunamadı'); if (stats) stats.textContent = 'Stats'; }
+      if (benim === sira && durum) { yukleniyor = false; durum.textContent = KT('Bu rec okunamadı'); if (yukEl) yukEl.style.display = 'none'; }
     }
   }
   // Rec dosyası nasıl seçilirse seçilsin yakalanır
