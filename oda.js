@@ -983,6 +983,20 @@
   const jokerVar = (n, q) => { if (!q || n.length < q.length) return false; for (let i = 0; i + q.length <= n.length; i++) { let ok = true; for (let k = 0; k < q.length; k++) { const h = n[i + k]; if (h !== q[k] && h.charCodeAt(0) < 128) { ok = false; break; } } if (ok) return true; } return false; };
   const odaEsles = (ad, q) => { const n = katla(ad); if (n.includes(q)) return true; const bq = bitisik(q), bn = bitisik(n); return !!bq && (bn.includes(bq) || jokerVar(bn, bq)); };
   const odaSuz = { aktif: ls('kic-odaara', '0') === '1' };
+  // Haxball oda listesi PerfectScrollbar kullanır (overflow: hidden): kaydırma kutusu doğrudan bulunur, başa alınır, çubuk güncellenir
+  function odaListeKutusu() { return $('[data-hook="listscroll"]') || $('.roomlist-view .content'); }
+  function odaListeBasaAl() {
+    const k = odaListeKutusu(); if (!k) return;
+    k.scrollTop = 0;
+    try { k.dispatchEvent(new Event('scroll')); } catch (e) {}
+  }
+  function odaCubukGuncelle() {       // içerik kutuya sığıyorsa (az oda kaldıysa) kayma çubuğu gizlenir, yoksa görünür
+    const k = odaListeKutusu(); if (!k) return;
+    const rail = k.querySelector('.ps__rail-y'); if (!rail) return;
+    const sigar = odaSuz.sonQ && k.scrollHeight <= k.clientHeight + 1;
+    if (sigar) { if (rail.style.display !== 'none') rail.style.display = 'none'; }
+    else if (rail.style.display === 'none') rail.style.display = '';
+  }
   function odaSuzUygula() {
     const girdi = tipSon && tipSon.isConnected ? tipSon.querySelector('input') : null;
     const rows = satirlar(), gorunen = [];
@@ -991,8 +1005,7 @@
     const q = v && !odaLinkiMi(v) ? katla(v) : '';
     if (q !== odaSuz.sonQ) {                                   // arama değişince liste en üste alınır (aşağıdayken boş ekran görünmesin)
       odaSuz.sonQ = q;
-      let p = rows[0] && rows[0].parentElement;
-      while (p && p !== document.body) { if (p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { p.scrollTop = 0; break; } p = p.parentElement; }
+      odaListeBasaAl();
     }
     for (const tr of rows) {
       let favGizli = false; try { favGizli = favGoster && !favler.includes(odaAdi(tr)); } catch (e) {}      // favori modunda favori olmayanlar gizli kalır
@@ -1000,6 +1013,7 @@
       if (goster) { if (tr.style.display === 'none') tr.style.display = ''; gorunen.push(tr); }
       else if (tr.style.display !== 'none') tr.style.display = 'none';
     }
+    try { odaCubukGuncelle(); } catch (e) {}
     return gorunen;
   }
   // Süzme sadece yazarken (ve butona basınca) bir kez uygulanır; arka planda sürekli çalışan bir şey yok       // oyun listeyi yenileyince süzme sürer
