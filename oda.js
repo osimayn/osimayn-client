@@ -290,9 +290,21 @@
   }
   const odadaMi = () => !listeAcik() && !!document.querySelector('canvas');
 
+  // Tuş seçici açıkken başka kod odağı çalsa bile seçim iptal olmasın; sadece dışarı tıklayınca ya da Esc ile iptal
+  function dinlemeBaslat(el, birak) {
+    window.__kicTusDinliyor = true;
+    el.__kicDis = ev => { if (ev.target !== el) birak(); };
+    document.addEventListener('mousedown', el.__kicDis, true);
+  }
+  function dinlemeBitir(el) {
+    window.__kicTusDinliyor = false;
+    if (el.__kicDis) { document.removeEventListener('mousedown', el.__kicDis, true); el.__kicDis = null; }
+  }
+
   // ---------- Nick ekranında klavye odağı: açılışta direkt yazılıp Enter'a basılabilsin ----------
   setInterval(() => {
     try {
+      if (window.__kicTusDinliyor) return;                  // tuş seçilirken odağı çalma
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;   // SELECT: açık listenin odağını çalma, yoksa liste kapanır
       const ok = $$('button').find(b => b.textContent.trim() === 'Ok' && b.offsetParent !== null);
@@ -378,7 +390,7 @@
     tus.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit';
     const tusCiz = () => { tus.textContent = 'Tuş: ' + tusAdi(ls(anahtar, TUS_VARSAYILAN[anahtar])); };
     let dinle = null;
-    const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; tusCiz(); };
+    const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; dinlemeBitir(tus); tusCiz(); };
     tus.onclick = () => {
       if (dinle) return birak();
       tus.textContent = 'Bir tuşa bas… (Esc: vazgeç)';
@@ -390,9 +402,8 @@
         try { localStorage.setItem(anahtar, e.code); } catch (er) {}
         birak();
       };
-      window.addEventListener('keydown', dinle, true);
+      window.addEventListener('keydown', dinle, true); dinlemeBaslat(tus, birak);
     };
-    tus.onblur = birak;
     tusCiz(); d.append(yz, tus);
     return d;
   }
@@ -410,7 +421,7 @@
     const tusCiz = () => { tus.textContent = 'Tuş: ' + tusAdi(avatarTusu()); };
     sol.onclick = () => avatarAyarla(!avatarGizliMi());
     let dinle = null;
-    const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; tusCiz(); };
+    const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; dinlemeBitir(tus); tusCiz(); };
     tus.onclick = () => {
       if (dinle) return birak();
       tus.textContent = 'Bir tuşa bas… (Esc: vazgeç)';
@@ -422,9 +433,8 @@
         try { localStorage.setItem('kic-numara-tus', e.code); } catch (er) {}
         birak();
       };
-      window.addEventListener('keydown', dinle, true);
+      window.addEventListener('keydown', dinle, true); dinlemeBaslat(tus, birak);
     };
-    tus.onblur = birak;
     const yenile = () => { if (!d.isConnected) window.removeEventListener('kic-numara', yenile); else ciz(); };
     window.addEventListener('kic-numara', yenile);
     ciz(); tusCiz(); sol.append(ik, yz); d.append(sol, tus);
@@ -444,7 +454,8 @@
     });
   }
   // Oyun zoomu açıkken ekran dışı okları: oyun bunları zoomsuz ekranın kenarına koyar, gerçek kenara taşınır
-  const kanvasZoom = 1;     // oyun zoomu artık sayfa zoomu (Ctrl - gibi); eski çizim içi ölçek kapalı, oklar oyunun kendi hesabıyla çıkar
+  // Oyun zoomu: sadece oyunun çizdiği saha büyür/küçülür, menüler ve sayfa düzeni olduğu gibi kalır (Client ayarları > Video > Zoom)
+  let kanvasZoom = (() => { try { const v = parseFloat(localStorage.getItem('kic-oyun-zoom')); return Number.isFinite(v) ? Math.min(3, Math.max(0.3, v)) : 1; } catch (e) { return 1; } })();
   const sik = (v, m) => Math.max(-m, Math.min(m, v));
   function okTasi(s, x, y, aci) {
     const [cx, cy] = s.cam, [w1, h1] = s.eski, [w2, h2] = s.yeni;
@@ -519,7 +530,7 @@
         if (s.hazir && a === b) {             // sahne çizimi başlıyor
           s.hazir = false; s.dunya = s.kamera = true;
           s.onceki = s.diskler || []; s.diskler = [];
-          s.W = this.canvas.width; s.H = this.canvas.height; s.olcek = a;
+          s.W = this.canvas.width; s.H = this.canvas.height; s.olcek = a; window.__kicOlcek = { a, cv: this.canvas };
           const W = this.canvas.width, H = this.canvas.height, h = a / kanvasZoom;     // h: oyunun zoomsuz ölçeği
           const bosluk = (H - 2 * s.ty) * 135 / 65;                                  // üst skor + alt sohbet alanı
           s.eski = [W / h / 2 - 25, (H - bosluk) / h / 2 - 25];
@@ -721,6 +732,10 @@
     const kc = document.createElement('canvas'); kc.width = gen; kc.height = yuk;
     const kx = kc.getContext('2d', { alpha: false });
     kx.fillStyle = '#000'; kx.fillRect(0, 0, gen, yuk);
+    try { kx.drawImage(c, 0, 0, gen, yuk); } catch (e) {}          // ilk kare oyundan gelsin (siyah ilk kare = Discord'da siyah önizleme)
+    const kucuk = document.createElement('canvas'); kucuk.width = 16; kucuk.height = 9;
+    const kg = kucuk.getContext('2d', { willReadFrequently: true });
+    const siyahDegil = () => { try { kg.drawImage(kx.canvas, 0, 0, 16, 9); const v = kg.getImageData(0, 0, 16, 9).data; let t = 0; for (let i = 0; i < v.length; i += 4) t += v[i] + v[i + 1] + v[i + 2]; return t > 16 * 9 * 3 * 8; } catch (e) { return true; } };
     const akim = new MediaStream(kc.captureStream(fps).getVideoTracks());
     for (const d of sesHedefleri.values()) d.stream.getAudioTracks().forEach(t => akim.addTrack(t));
     const sesVar = akim.getAudioTracks().length > 0;
@@ -744,8 +759,10 @@
       setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 15000);
       bildirim('Klip kaydedildi');
     };
-    mr.start(1000);
-    klip = { mr, basi: Date.now(), tik: null, durdu: false, sec };
+    klip = { mr, basi: Date.now(), tik: null, durdu: false, sec, basladi: false };
+    // Kayıt, oyundan gerçek bir kare gelince başlar (en geç 0,7 sn sonra)
+    const basla = () => { if (!klip || klip.basladi || klip.durdu) return; klip.basladi = true; try { mr.start(1000); } catch (e) {} };
+    if (siyahDegil()) basla(); else setTimeout(basla, 700);
     // kopyalama döngüsü: seçilen kare hızında
     const aralik = 1000 / fps; let son = 0;
     const kopya = t => {
@@ -753,6 +770,7 @@
       if (c.isConnected && t - son >= aralik - 3) {
         son = t;
         try { kx.drawImage(c, 0, 0, gen, yuk); } catch (e) {}
+        if (!klip.basladi && siyahDegil()) basla();
       }
       requestAnimationFrame(kopya);
     };
@@ -771,6 +789,7 @@
     if (!klip) return;
     const k = klip; klip = null; k.durdu = true;
     clearInterval(k.tik); klipGostergesi(null);
+    if (!k.basladi) return bildirim('Klip boş kaldı');
     try { if (k.mr.state !== 'inactive') k.mr.stop(); } catch (e) {}
   }
   const klipDegistir = () => { if (klip) klipBitir(); else klipBaslat(); };
@@ -787,7 +806,49 @@
     const r = bar.getBoundingClientRect(), x = r.left + (bas / toplam) * r.width;
     bar.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: r.top + r.height / 2, view: window }));
   }
+  // Gol okunun üstüne gelince: kim attı, asist kim (istatistik analizinden)
+  let golBal = null;
+  function golBalonGizle() { if (golBal) golBal.style.display = 'none'; }
+  function golBalonGoster(i) {
+    const ms = $$('.replay-controls-view [data-hook="timebar"] .marker'), m = ms[i]; if (!m) return golBalonGizle();
+    const pct = (parseFloat(m.style.left) || 0) / 100, G = window.__kicGoller;
+    let g = null, en = 0.03;
+    if (G && !G.yukleniyor) for (const x of G.liste) { if (!(x.top > 0)) continue; const f = Math.abs(x.kare / x.top - pct); if (f < en) { en = f; g = x; } }
+    if (!golBal) {
+      golBal = document.createElement('div'); golBal.id = 'kic-gol-bal';
+      golBal.style.cssText = 'position:fixed;z-index:100001;pointer-events:none;background:rgba(14,19,24,.96);color:#fff;border:1px solid #fff3;border-radius:8px;padding:6px 10px;font:13px "Open Sans",Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.55);white-space:nowrap;transform:translate(-50%,-100%)';
+      document.body.appendChild(golBal);
+    }
+    const ad = (n, t) => `<span data-kic-oyuncu="1" style="font-weight:700;color:${t === 1 || t === 'Red' ? '#ff6b5e' : '#5ea8ff'}">${String(n).replace(/[<>&]/g, '')}</span>`;
+    const gri = '<div style="opacity:.55;font-size:11px;margin-top:3px">Tıkla: gole git (5 sn öncesi)</div>';
+    let h;
+    if (!G) h = '<div>Gol bilgisi için Stats\'ı aç</div>';
+    else if (G.yukleniyor) h = '<div>İstatistikler yükleniyor…</div>';
+    else if (!g) h = '<div>Gol bilgisi bulunamadı</div>';
+    else h = `<div>⚽ ${ad(g.golcu, g.kk ? 3 - g.takim : g.takim)}${g.kk ? ' (kendi kalesine)' : ''}</div><div>🅰 ${g.asist ? 'Asist: ' + ad(g.asist, g.takim) : 'Asist yok'}</div>`;
+    golBal.innerHTML = h + gri;
+    const r = m.getBoundingClientRect();
+    golBal.style.display = 'block';
+    golBal.style.left = Math.round(Math.max(90, Math.min(window.innerWidth - 90, r.left + r.width / 2))) + 'px';
+    golBal.style.top = Math.round(r.top - 32) + 'px';
+  }
+  document.addEventListener('mousemove', e => {
+    try {
+      if (!golBal || golBal.style.display === 'none') {
+        const bar = $('.replay-controls-view [data-hook="timebar"]'); if (!bar) return;
+        const br = bar.getBoundingClientRect(); if (e.clientY < br.top - 30 || e.clientY > br.bottom) return;
+      } else {
+        const bar = $('.replay-controls-view [data-hook="timebar"]'); if (!bar) return golBalonGizle();
+        const br = bar.getBoundingClientRect(); if (e.clientY < br.top - 34 || e.clientY > br.bottom) { if (!(e.target && e.target.closest && e.target.closest('#kic-gol-kap'))) golBalonGizle(); return; }
+      }
+      const bar = $('.replay-controls-view [data-hook="timebar"]'); if (!bar) return;
+      const ms = $$('.marker', bar); let bi = -1, bd = 8;
+      ms.forEach((m, i) => { const r = m.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)); if (d < bd) { bd = d; bi = i; } });
+      if (bi >= 0) golBalonGoster(bi); else if (!(e.target && e.target.closest && e.target.closest('#kic-gol-kap'))) golBalonGizle();
+    } catch (er) {}
+  }, true);
   let golCikti = 0;
+  let golBekle = false;
   function golDugmeleri() {
     const bar = Date.now() > golCikti && $('.replay-controls-view [data-hook="timebar"]');
     const isaretler = bar ? $$('.marker', bar) : [];
@@ -802,11 +863,12 @@
     isaretler.forEach((m, i) => {
       let b = golKap.children[i];
       if (!b) {
-        b = document.createElement('button'); b.title = 'Gole git (5 sn öncesi)';
+        b = document.createElement('button'); b.dataset.kicGol = i;
         b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M9 5l7 7-7 7"/></svg>';
         b.style.cssText = 'position:fixed;width:24px;height:22px;padding:0;border:0;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;'
           + 'background:var(--kic-b,#244967);box-shadow:0 1px 3px rgba(0,0,0,.5)';
         b.onclick = e => { e.stopPropagation(); e.preventDefault(); const ms = $$('.replay-controls-view [data-hook="timebar"] .marker'); if (ms[i]) golKaydet(ms[i]); };
+        b.onmouseenter = () => golBalonGoster(i); b.onmouseleave = golBalonGizle;
         golKap.appendChild(b);
       }
       const r = m.getBoundingClientRect();
@@ -823,7 +885,7 @@
     for (const e of $$('.kic-p', bar)) e.remove();
     pCizilen = rp;
     const bg = bar.querySelector('.barbg'), ust = bg ? bg.offsetTop - 4 : 0, yuk = bg ? bg.offsetHeight + 8 : bar.clientHeight;   // gol işaretleri gibi çubuk boyunda
-    const uzun = rp.kicPause.filter(([a, b]) => b - a >= 180);                                                                 // 3 sn'den kısa duraklamalar sayılmaz
+    const uzun = rp.kicPause.filter(([a, b]) => b - a >= 90);                                                                 // 1,5 sn'den kısa duraklamalar sayılmaz
     for (const [a, b] of uzun) {
       const e = document.createElement('div'); e.className = 'kic-p';
       const x0 = Math.max(0, a / rp.Bf * 100), x1 = Math.min(100, b / rp.Bf * 100);
@@ -832,12 +894,41 @@
     }
   }
   setInterval(() => { try { golDugmeleri(); pauseCiz(); } catch (e) {} }, 250);
+  // Ayarlar vb. pencere açıkken gol okları ve sol üstteki Menü de ekranın geri kalanı gibi kararsın
+  function karartUygula() {
+    const kok = document.documentElement;
+    const pencere = $('.replay-controls-view') && $$('.game-view .dialog, .game-view .settings-view').find(d => d.getClientRects().length);   // sadece replay'de
+    if (!pencere) { if (kok.classList.contains('kic-karart')) kok.classList.remove('kic-karart'); return; }   // maçta: hiçbir şey yazmadan çık
+    if (kok.classList.contains('kic-karart') || !document.head) return;
+    if (!document.getElementById('kic-karart-css')) {
+      const st = document.createElement('style'); st.id = 'kic-karart-css';
+      st.textContent = 'html.kic-karart #hr-simge,html.kic-karart #kic-gol-kap button{pointer-events:none}'
+        + 'html.kic-karart #hr-simge::after,html.kic-karart #kic-gol-kap button::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--kic-ort)}';
+      document.head.appendChild(st);
+    }
+    let renk = '';
+    for (let p = pencere && pencere.parentElement; p && !renk; p = p.parentElement) {   // pencerenin arkasındaki yarı saydam perde
+      const c = getComputedStyle(p).backgroundColor, m = /^rgba\(.*,\s*([\d.]+)\)$/.exec(c);
+      if (m && +m[1] > 0 && +m[1] < 1) renk = c;
+    }
+    kok.style.setProperty('--kic-ort', renk || 'rgba(0,0,0,.4)');
+    kok.classList.add('kic-karart');
+  }
+  setInterval(() => { try { karartUygula(); } catch (e) {} }, 100);
   // Leave'e basılınca ya da replay ekranı kalkınca gol okları hemen silinir
   window.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.replay-controls-view button');
     if (b && b.textContent.trim().toLowerCase() === 'leave') { golCikti = Date.now() + 1500; if (golKap) golKap.style.display = 'none'; }
   }, true);
-  new MutationObserver(() => { if (golKap && golKap.style.display !== 'none' && !$('.replay-controls-view')) golKap.style.display = 'none'; })
+  // Gol okları: çubukta gol işaretleri belirir belirmez (0,25 sn'lik zamanlayıcıyı beklemeden) oluşturulur
+  function golHizli() {
+    const bar = Date.now() > golCikti && $('.replay-controls-view [data-hook="timebar"]');
+    if (!bar) return;
+    const n = bar.querySelectorAll('.marker').length;
+    if (n && (!golKap || golKap.style.display === 'none' || golKap.children.length !== n)) golDugmeleri();
+  }
+  window.__kicGolHizli = golHizli;
+  new MutationObserver(() => { if (golKap && golKap.style.display !== 'none' && !$('.replay-controls-view')) golKap.style.display = 'none'; else if (!golBekle && $('.replay-controls-view')) { golBekle = true; queueMicrotask(() => { golBekle = false; try { golHizli(); } catch (e) {} }); } })
     .observe(document, { childList: true, subtree: true });
   document.addEventListener('keydown', e => {
     if (e.code !== klipTusu() || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
@@ -1197,8 +1288,9 @@
 
   // ---------- Oyun zoomu ve sohbet saydamlığı ----------
   const sinirla = (v, a, b, v0) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : v0;
-  let oyunZoom = 1;
-  try { if (window.__kicIpc) oyunZoom = sinirla(window.__kicIpc.zoomAl().ayar, 0.3, 3, 1); } catch (e) {}
+  let oyunZoom = kanvasZoom;
+  // Eski sürümler zoomu sayfa zoomu olarak kaydetmişti (menüleri de kaydırıyordu): bir kere sıfırla
+  try { if (window.__kicIpc && sinirla(window.__kicIpc.zoomAl().ayar, 0.3, 3, 1) !== 1) window.__kicIpc.zoomYaz(1); } catch (e) {}
   let chatOp = sinirla(parseFloat(ls('kic-chat', '')), 0, 1, null);   // null = Haxball'un kendi ayarı
 
   // Oyun zoomu: Haxball'un çizim matrisine ölçek çarpanı eklenir (sayfa düzenine dokunmaz)
@@ -1303,7 +1395,7 @@
     });
     const isaret = () => { dugmeler.forEach(([v, b]) => { b.style.borderColor = v === oyunZoom ? '#fff' : 'transparent'; }); inp.value = oyunZoom; };
     const ayarla = v => {
-      oyunZoom = sinirla(v, 0.3, 3, 1); try { if (window.__kicIpc) window.__kicIpc.zoomYaz(oyunZoom); } catch (e) {}
+      oyunZoom = kanvasZoom = sinirla(v, 0.3, 3, 1); try { localStorage.setItem('kic-oyun-zoom', String(oyunZoom)); } catch (e) {}
       isaret(); zoomUygula();
     };
     inp.onchange = () => ayarla(parseFloat(inp.value));
@@ -1337,7 +1429,8 @@
       isaret(); return isaret;
     };
     const i1 = grup('kic-klip-h', [[720, '720p'], [1080, '1080p']], klipYuk);
-    const ay = document.createElement('span'); ay.style.cssText = 'width:12px'; satir.appendChild(ay);
+    const ay = document.createElement('span'); ay.style.cssText = 'flex-basis:100%;height:0';   // fps butonları hep kendi satırında: dar pencerede 120 fps tek başına alta kaymasın
+    satir.appendChild(ay);
     const i2 = grup('kic-klip-fps', [[30, '30 fps'], [60, '60 fps'], [120, '120 fps']], klipFps);
     const not = document.createElement('div'); not.style.cssText = 'margin:6px 2px;color:#9ab;font-size:12px';
     not.textContent = 'Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).';
@@ -1507,7 +1600,7 @@
       const b = document.createElement('button'); b.style.cssText = dugme;
       const yaz = () => { b.textContent = al() ? tusAdi(al()) : bos; };
       let dinle = null;
-      const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; yaz(); };
+      const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; dinlemeBitir(b); yaz(); };
       b.onclick = () => {
         if (dinle) return birak();
         b.textContent = 'Bir tuşa bas…';
@@ -1519,9 +1612,9 @@
           if (!uygun(e.code)) { b.textContent = tusAdi(e.code) + ' kullanımda'; return; }
           koy(e.code); makroKaydet(); birak();
         };
-        window.addEventListener('keydown', dinle, true);
+        window.addEventListener('keydown', dinle, true); dinlemeBaslat(b, birak);
       };
-      b.onblur = birak; yaz(); return b;
+      yaz(); return b;
     };
     satir('Tetik tuşu (basılı tut)', tusSec(() => makro.tetik, v => { makro.tetik = v; makroDurdur(); }, k => !ksTusDolu(k, -1), 'Tuş seç'));
     satir('Basılacak tuş', tusSec(() => makro.hedef, v => { makro.hedef = v; }, k => k !== makro.tetik, 'Tuş seç'));
@@ -1587,7 +1680,7 @@
         tus.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font:inherit;min-width:74px;flex:none';
         const tusCiz = () => { tus.textContent = k.kod ? 'Tuş: ' + tusAdi(k.kod) : 'Tuş seç'; };
         let dinle = null;
-        const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; tusCiz(); };
+        const birak = () => { if (dinle) window.removeEventListener('keydown', dinle, true); dinle = null; dinlemeBitir(tus); tusCiz(); };
         tus.onclick = () => {
           if (dinle) return birak();
           tus.textContent = 'Bir tuşa bas…';
@@ -1599,9 +1692,9 @@
             if (ksTusDolu(e.code, i)) { tus.textContent = tusAdi(e.code) + ' kullanımda'; return; }
             k.kod = e.code; ksKaydet(); birak();
           };
-          window.addEventListener('keydown', dinle, true);
+          window.addEventListener('keydown', dinle, true); dinlemeBaslat(tus, birak);
         };
-        tus.onblur = birak; tusCiz();
+        tusCiz();
         const m = document.createElement('input'); m.type = 'text'; m.maxLength = 140; m.value = k.mesaj; m.placeholder = 'Mesaj (örn. gg)';
         m.style.cssText = 'flex:1;min-width:0;background:#111518;color:#fff;border:1px solid #2d3a40;border-radius:4px;padding:5px 7px;font:inherit';
         for (const ad of ['keydown', 'keyup', 'keypress']) m.addEventListener(ad, e => e.stopPropagation());   // yazarken oyun tuşları çalışmasın
@@ -2688,6 +2781,199 @@
   }
   setInterval(() => { try { hizliDugmeler(); } catch (e) { hataYaz('hizli', e); } }, 400);
 
+  // ---------- Replay çizim aracı: duraklatıp sahaya kalem / ok / daire çiz (sadece sende görünür) ----------
+  const cz = { acik: false, sekiller: [], arac: 'k', renk: '#ff3b3b', cv: null, bar: null, btn: null, anlik: null, opak: Math.min(1, Math.max(0.2, (parseFloat(ls('kic-ciz-opak', '100')) || 100) / 100)) };
+  const CZ_RENK = ['#ff3b3b', '#3b8bff', '#ffd23b', '#ffffff', '#3bd46b'];
+  function czYerles() {
+    const ctrl = $('.replay-controls-view'); if (!ctrl || !cz.cv) return;
+    const h = Math.max(50, Math.round(ctrl.getBoundingClientRect().top)), w = window.innerWidth, d = window.devicePixelRatio || 1;
+    const st = cz.cv.style; st.width = w + 'px'; st.height = h + 'px';
+    if (cz.cv.width !== Math.round(w * d) || cz.cv.height !== Math.round(h * d)) { cz.cv.width = Math.round(w * d); cz.cv.height = Math.round(h * d); }
+    czCiz();
+  }
+  function czCiz() {
+    const cv = cz.cv; if (!cv) return;
+    const c = cv.getContext('2d'), W = cv.width, H = cv.height, d = window.devicePixelRatio || 1;
+    c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = cz.opak;      // opaklık tüm çizimlere birden uygulanır
+    for (const s of cz.anlik ? cz.sekiller.concat([cz.anlik]) : cz.sekiller) {
+      const p = s.p.map(([x, y]) => [x * W, y * H]); if (!p.length) continue;
+      c.strokeStyle = c.fillStyle = s.c; c.lineWidth = 4 * d;
+      c.beginPath();
+      if (s.t === 'x') {
+        if (!s.s) continue;
+        c.font = `700 ${22 * d}px "Open Sans",Arial,sans-serif`; c.textBaseline = 'middle'; c.lineWidth = 4 * d; c.strokeStyle = '#000c'; c.lineJoin = 'round';
+        c.strokeText(s.s, p[0][0], p[0][1]); c.fillText(s.s, p[0][0], p[0][1]);
+      } else if (s.t === 'c' && p.length > 1) { c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.stroke(); }
+      else if (s.t === 'm' && p.length > 1) {
+        const [x0, y0] = p[0], [x1, y1] = p[1], a = Math.atan2(y1 - y0, x1 - x0), T = 8 * d;
+        c.moveTo(x0, y0); c.lineTo(x1, y1);
+        for (const [x, y] of [[x0, y0], [x1, y1]]) { c.moveTo(x - T * Math.sin(a), y + T * Math.cos(a)); c.lineTo(x + T * Math.sin(a), y - T * Math.cos(a)); }
+        c.stroke();
+        const yz = s.u == null ? Math.round(Math.hypot(x1 - x0, y1 - y0) / d) + ' px' : Math.round(s.u) + ' birim';
+        c.font = `700 ${15 * d}px "Open Sans",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - 18 * d, tw = c.measureText(yz).width + 14 * d;
+        c.globalAlpha = Math.min(1, cz.opak + .2); c.fillStyle = '#0d1318e6'; c.fillRect(mx - tw / 2, my - 11 * d, tw, 22 * d);
+        c.fillStyle = '#fff'; c.fillText(yz, mx, my); c.textAlign = 'start'; c.globalAlpha = cz.opak;
+      }
+      else if (s.t === 'k') { c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); if (p.length === 1) c.lineTo(p[0][0] + .1, p[0][1]); c.stroke(); }
+      else if (s.t === 'o' && p.length > 1) {
+        const [x0, y0] = p[0], [x1, y1] = p[p.length - 1], a = Math.atan2(y1 - y0, x1 - x0), L = 16 * d;
+        c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - .45), y1 - L * Math.sin(a - .45)); c.lineTo(x1 - L * Math.cos(a + .45), y1 - L * Math.sin(a + .45)); c.closePath(); c.fill();
+      } else if (s.t === 'd' && p.length > 1) {        // başladığın nokta dairenin kenarı, sürüklediğin nokta karşı kenarı (çap)
+        const [x0, y0] = p[0], [x1, y1] = p[p.length - 1];
+        c.arc((x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) / 2, 0, 7); c.stroke();
+      }
+    }
+  }
+  // Mesafe: ekrandaki piksel -> oyun birimi (oyun sahnesinin ölçeğinden); ölçek yoksa null (piksel gösterilir)
+  function czBirim(a, b) {
+    try {
+      const o = window.__kicOlcek, cv = cz.cv; if (!o || !o.cv || !o.cv.isConnected || !(o.a > 0)) return null;
+      const r = o.cv.getBoundingClientRect(); if (!r.width) return null;
+      const cr = cv.getBoundingClientRect();
+      const css = Math.hypot((b[0] - a[0]) * cr.width, (b[1] - a[1]) * cr.height);
+      return css * (o.cv.width / r.width) / o.a;
+    } catch (e) { return null; }
+  }
+  // Yazı aracı: tıklanan yere küçük kutu açılır, Enter ile yazı eklenir
+  function czYazi(x, y, n) {
+    czYaziBitir(true);
+    const i = cz.yazi = document.createElement('input'); i.type = 'text'; i.maxLength = 60; i.placeholder = 'Yaz, Enter';
+    i.style.cssText = `position:fixed;left:${x}px;top:${y - 14}px;z-index:42;width:180px;background:rgba(0,0,0,.7);color:${cz.renk};border:1px solid #fff6;border-radius:4px;padding:3px 6px;font:700 18px "Open Sans",Arial,sans-serif;outline:none`;
+    cz.yaziN = n;
+    for (const ad of ['keydown', 'keyup', 'keypress']) i.addEventListener(ad, e => {
+      e.stopPropagation();
+      if (ad === 'keydown') { if (e.key === 'Enter') { e.preventDefault(); czYaziBitir(true); } else if (e.key === 'Escape') { e.preventDefault(); czYaziBitir(false); } }
+    });
+    i.addEventListener('blur', () => czYaziBitir(true));
+    document.body.appendChild(i); setTimeout(() => i.focus(), 0);
+  }
+  function czYaziBitir(kaydet) {
+    const i = cz.yazi; if (!i) return; cz.yazi = null;
+    const m = i.value.trim(), n = cz.yaziN; i.remove();
+    if (kaydet && m && n) { cz.sekiller.push({ t: 'x', c: cz.renk, p: [n], s: m }); czCiz(); }
+  }
+  function czAc() {
+    if (cz.acik) return;
+    cz.acik = true;
+    const ic = $('.replay-controls-view [data-hook="playicon"]'), oyn = $('.replay-controls-view [data-hook="play"]');
+    if (ic && oyn && ic.classList.contains('icon-pause')) oyn.click();           // çizerken replay dursun
+    if (!cz.cv) {
+      const cv = cz.cv = document.createElement('canvas'); cv.id = 'kic-ciz';
+      cv.style.cssText = 'position:fixed;left:0;top:0;z-index:40;cursor:crosshair;touch-action:none';
+      const nokta = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+      cv.addEventListener('pointerdown', e => {
+        if (!cz.acik || e.button !== 0) return;
+        if (cz.arac === 't') { e.preventDefault(); e.stopPropagation(); czYazi(e.clientX, e.clientY, nokta(e)); return; }
+        czYaziBitir(true);
+        e.preventDefault(); e.stopPropagation(); cv.setPointerCapture(e.pointerId);
+        cz.anlik = { t: cz.arac, c: cz.renk, p: [nokta(e)] }; czCiz();
+      });
+      cv.addEventListener('pointermove', e => {
+        const s = cz.anlik; if (!s) return;
+        const n = nokta(e);
+        if (s.t === 'k') { const son = s.p[s.p.length - 1]; if (Math.hypot((n[0] - son[0]) * cv.width, (n[1] - son[1]) * cv.height) > 2) s.p.push(n); }
+        else { s.p[1] = n; if (s.t === 'm') s.u = czBirim(s.p[0], s.p[1]); }
+        czCiz();
+      });
+      const bitir = () => { if (cz.anlik) { cz.sekiller.push(cz.anlik); cz.anlik = null; czCiz(); } };
+      cv.addEventListener('pointerup', bitir); cv.addEventListener('pointercancel', bitir);
+      for (const ad of ['contextmenu']) cv.addEventListener(ad, e => e.preventDefault());
+      document.body.appendChild(cv);
+    }
+    cz.cv.style.display = 'block'; cz.cv.style.pointerEvents = 'auto';
+    if (!cz.bar) {
+      const b = cz.bar = document.createElement('div'); b.id = 'kic-ciz-bar';
+      b.style.cssText = 'position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:41;display:flex;flex-wrap:wrap;justify-content:center;max-width:96vw;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(14,19,24,.92);border:1px solid #fff2;box-shadow:0 4px 18px rgba(0,0,0,.5);font:13px "Open Sans",Arial,sans-serif;color:#fff;user-select:none';
+      const dug = (yz, baslik, tik) => { const x = document.createElement('button'); x.textContent = yz; x.title = baslik; x.style.cssText = 'background:rgba(255,255,255,.09);color:#fff;border:1px solid transparent;border-radius:6px;padding:4px 9px;cursor:pointer;font:bold 13px "Open Sans",Arial,sans-serif'; x.onclick = tik; b.appendChild(x); return x; };
+      const araclar = {};
+      const aracSec = a => { czYaziBitir(true); cz.arac = a; if (cz.cv) cz.cv.style.cursor = a === 't' ? 'text' : 'crosshair'; for (const k in araclar) araclar[k].style.borderColor = k === a ? '#fff' : 'transparent'; };
+      araclar.k = dug('✏️ Kalem', 'Serbest çizim', () => aracSec('k'));
+      araclar.o = dug('➜ Ok', 'Ok çiz', () => aracSec('o'));
+      araclar.d = dug('◯ Daire', 'Daire çiz', () => aracSec('d'));
+      araclar.c = dug('／ Çizgi', 'Düz çizgi çiz', () => aracSec('c'));
+      araclar.m = dug('📏 Mesafe', 'Mesafe ölç (oyun birimi, yaklaşık)', () => aracSec('m'));
+      araclar.t = dug('T Yazı', 'Sahaya yazı yaz: tıkla, yaz, Enter', () => aracSec('t'));
+      const renkler = [];
+      const renkSec = r => { cz.renk = r; for (const x of renkler) x.style.outline = x.dataset.r === r ? '2px solid #fff' : 'none'; };
+      for (const r of CZ_RENK) { const x = document.createElement('span'); x.dataset.r = r; x.style.cssText = `width:20px;height:20px;border-radius:50%;background:${r};cursor:pointer;outline-offset:1px;border:1px solid #0008`; x.onclick = () => renkSec(r); b.appendChild(x); renkler.push(x); }
+      const ol = document.createElement('span'); ol.textContent = 'Opaklık'; ol.style.cssText = 'font-size:12px;opacity:.8;margin-left:4px';
+      const sl = document.createElement('input'); sl.type = 'range'; sl.min = 20; sl.max = 100; sl.step = 5; sl.value = Math.round(cz.opak * 100); sl.style.cssText = 'width:80px;margin:0 4px';
+      sl.title = 'Tüm çizimlerin opaklığı';
+      sl.oninput = () => { cz.opak = sl.value / 100; try { localStorage.setItem('kic-ciz-opak', sl.value); } catch (e) {} czCiz(); };
+      for (const ad of ['keydown', 'keyup']) sl.addEventListener(ad, e => e.stopPropagation());
+      b.append(ol, sl); try { kicSl(sl); } catch (e) {}
+      dug('↶', 'Son çizimi geri al (Ctrl+Z)', () => { cz.sekiller.pop(); czCiz(); });
+      dug('🗑', 'Hepsini sil', () => { czYaziBitir(false); cz.sekiller = []; cz.anlik = null; czCiz(); });
+      dug('✖ Kapat', 'Çizim aracını kapat (çizimler kalır)', czKapat);
+      aracSec(cz.arac); renkSec(cz.renk);
+      document.body.appendChild(b);
+    }
+    cz.bar.style.display = 'flex';
+    czYerles(); czDugmeYaz();
+  }
+  function czKapat() {
+    czYaziBitir(true);
+    cz.acik = false; cz.anlik = null;
+    if (cz.bar) cz.bar.style.display = 'none';
+    if (cz.cv) cz.cv.style.pointerEvents = 'none';     // çizimler ekranda kalır, tıklamalar oyuna geçer
+    czDugmeYaz();
+  }
+  function czDugmeYaz() { if (cz.btn) { cz.btn.textContent = '✏️ Çiz'; cz.btn.style.outline = cz.acik ? '2px solid #fff' : ''; } }
+  const czDongu = () => {
+    try {
+      const ctrl = $('.replay-controls-view');
+      if (!ctrl) {                                   // replay bitti: her şeyi temizle
+        if (cz.cv || cz.bar) { czYaziBitir(false); cz.sekiller = []; cz.anlik = null; cz.acik = false; if (cz.cv) cz.cv.remove(); if (cz.bar) cz.bar.remove(); cz.cv = cz.bar = cz.btn = null; }
+        return;
+      }
+      const yer = $('[data-hook="leave"]', ctrl); if (!yer) return;
+      if (!cz.btn || !cz.btn.isConnected) {
+        const b = cz.btn = document.createElement('button'); b.id = 'kic-ciz-btn'; b.title = 'Sahaya çizim yap';
+        b.onclick = () => (cz.acik ? czKapat() : czAc());
+        const stats = [...ctrl.querySelectorAll('button')].find(x => /stats/i.test(x.textContent));
+        (stats || yer).before(b); czDugmeYaz();
+      }
+      if (cz.cv && cz.cv.style.display !== 'none') czYerles();
+    } catch (e) { hataYaz('replayciz', e); }
+  };
+  setInterval(czDongu, 600);
+  new MutationObserver(() => {                       // çubuk ekrana girdiği anda düğme de eklenir (sonradan belirmesin)
+    if ((!cz.btn || !cz.btn.isConnected) && $('.replay-controls-view')) czDongu();
+  }).observe(document, { childList: true, subtree: true });
+  window.addEventListener('resize', () => { try { czYerles(); } catch (e) {} });
+
+  // ---------- Replay kısayolları: Boşluk oynat/durdur, A / ← 5 sn geri, D / → 5 sn ileri, W / ↑ hızlandır, S / ↓ yavaşlat ----------
+  document.addEventListener('keydown', e => {
+    try {
+      if (e.ctrlKey || e.altKey || e.metaKey || !$('.replay-controls-view')) return;
+      const t = e.target, tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+      if (e.code === 'Space') {
+        const oyn = $('.replay-controls-view [data-hook="play"]'); if (!oyn) return;
+        e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        oyn.click(); return;
+      }
+      if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'KeyS' || e.code === 'ArrowDown') {
+        const hb = $('.replay-controls-view [data-hook="' + ((e.code === 'KeyW' || e.code === 'ArrowUp') ? 'spdup' : 'spddn') + '"]'); if (!hb) return;
+        e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+        hb.click(); return;
+      }
+      const yon = (e.code === 'KeyA' || e.code === 'ArrowLeft') ? -1 : (e.code === 'KeyD' || e.code === 'ArrowRight') ? 1 : 0;
+      if (!yon) return;
+      const r = window.__kicRp && window.__kicRp.r;
+      if (!r || typeof r.Qr !== 'function' || !(r.Bf > 0)) return;
+      e.preventDefault(); e.stopPropagation();
+      const toplam = r.Bf * r.uh;
+      r.Qr(Math.max(1, Math.min(toplam, r.Ub + yon * 5000)));        // süre ms cinsinden: 5000 = 5 sn
+    } catch (er) { hataYaz('replaykisa', er); }
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (cz.acik && e.ctrlKey && !e.shiftKey && e.code === 'KeyZ') { e.preventDefault(); e.stopPropagation(); cz.sekiller.pop(); czCiz(); }
+  }, true);
+
   // ---------- Harita seçme penceresinde arama ----------
   setInterval(() => {
     try {
@@ -2748,7 +3034,7 @@
     if (!cr) return;
     if (favEkleBtn && favEkleBtn.isConnected && favEkleBtn.parentElement === cr.parentElement && favListeBtn && favListeBtn.parentElement === cr.parentElement) return;
     for (const b of [favEkleBtn, favListeBtn]) if (b) b.remove();       // yanlış yerde / kopmuş kaldıysa yeniden kur
-    const yap = () => { const b = cr.cloneNode(false); b.removeAttribute('data-hook'); b.style.marginTop = '8px'; return b; };
+    const yap = () => { const b = cr.cloneNode(false); b.removeAttribute('data-hook'); b.style.marginTop = '8px'; Object.assign(b.style, { width: '0', minWidth: '100%', boxSizing: 'border-box', paddingLeft: '4px', paddingRight: '4px', whiteSpace: 'nowrap', overflow: 'hidden' }); return b; };   // sütunun genişliğini oyunun butonları belirler: yazı değişince liste oynamaz
     favEkleBtn = yap(); favListeBtn = yap();
     favEkleBtn.onclick = () => {
       if (!sonTiklanan) { favEkleBtn.textContent = 'Önce odaya tıkla'; return; }
@@ -2774,7 +3060,7 @@
     if (odaSuz.aktif) odaSuzUygula();      // favori filtresi satırları açar; arama süzmesi üstüne tekrar uygulanır
     if (favEkleBtn && favEkleBtn.isConnected) {
       const T = window.__kicT || (x => x);
-      const t1 = T(sonTiklanan && favler.includes(sonTiklanan) ? '★ Favoriden çıkar' : '★ Favori ekle');
+      const t1 = T(sonTiklanan && favler.includes(sonTiklanan) ? '★ Favori çıkar' : '★ Favori ekle') + ' (F)';
       const t2 = T(favGoster ? 'Tüm odalar' : `Favori odalar (${favler.length})`);
       const onceki = T('Önce odaya tıkla');
       if (favEkleBtn.textContent !== t1 && favEkleBtn.textContent !== onceki) favEkleBtn.textContent = t1;
@@ -2782,6 +3068,13 @@
       if (favListeBtn.textContent !== t2) favListeBtn.textContent = t2;
     }
   }
+  // Odaya tıklayıp F: favoriye ekle / çıkar (yazı kutusuna yazarken çalışmaz)
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (!listeAcik() || !favEkleBtn || !favEkleBtn.isConnected) return;
+    e.preventDefault(); favEkleBtn.click();
+  });
   new MutationObserver(() => { try { if (listeAcik()) favFiltre(); } catch (e) { hataYaz('favori', e); } }).observe(document, { childList: true, subtree: true });
   document.addEventListener('click', () => setTimeout(() => { try { favFiltre(); } catch (e) {} }, 0), true);
   setInterval(() => { try { if (listeAcik()) favFiltre(); } catch (e) { hataYaz('favori', e); } }, 500);
