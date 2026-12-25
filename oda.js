@@ -894,6 +894,41 @@
     }
   }
   setInterval(() => { try { golDugmeleri(); pauseCiz(); } catch (e) {} }, 250);
+  // Sekme kutucukları (+ 1 2 3): maçta skorbordun içinde, diğer ekranlarda üstte ortada
+  let sekmeBilgi = null;
+  function sekmeKutulari() {
+    if (!sekmeBilgi || !document.body || !$('[class$="-view"]')) return;
+    let kap = document.getElementById('kic-sekmeler');
+    if (!kap) {
+      kap = document.createElement('div'); kap.id = 'kic-sekmeler';
+      const { acik, aktif } = sekmeBilgi;
+      const kutu = (yazi, secili, tikla, kapat) => {
+        const b = document.createElement('button'); b.textContent = yazi;
+        b.style.cssText = 'position:relative;min-width:18px;height:20px;padding:0 3px;border:1px solid ' + (secili ? '#fff' : 'transparent') + ';border-radius:4px;background:#244967;color:#fff;font:bold 12px Arial,sans-serif;cursor:pointer;white-space:nowrap';
+        b.onmousedown = e => e.preventDefault();              // klavye odağı oyunda kalsın
+        b.onclick = tikla;
+        if (kapat) {
+          const x = document.createElement('span'); x.textContent = '×';
+          x.style.cssText = 'display:inline-block;margin-left:3px;width:9px;color:#ff8a8a;font-size:14px;line-height:12px';
+          x.onclick = e => { e.stopPropagation(); kapat(); };
+          b.appendChild(x);
+        }
+        kap.appendChild(b);
+      };
+      if (acik.length < 3) kutu('+', false, () => window.__kicIpc.sekmeYeni());
+      for (const n of acik) kutu(String(n), n === aktif, () => window.__kicIpc.sekmeGec(n), n > 1 && (() => window.__kicIpc.sekmeKapat(n)));
+    }
+    // Skorbordun içine koyunca odadayken üstteki katmanlar tıklamayı yutuyordu: body'de durur, skorbordun üstüne hizalanır
+    if (kap.parentElement !== document.body) document.body.appendChild(kap);
+    const bar = $('.game-state-view .bar');
+    const r = bar && bar.getBoundingClientRect();
+    const yer = r && r.width ? 'left:' + Math.round(r.left + r.width / 2 + 36) + 'px;top:' + Math.round(r.top + r.height / 2) + 'px;transform:translateY(-50%)'
+      : 'left:50%;top:6px;transform:translateX(-50%)';
+    if (kap.dataset.yer !== yer) { kap.dataset.yer = yer; kap.style.cssText = 'position:fixed;display:flex;gap:3px;z-index:2147483646;pointer-events:auto;' + yer; }
+  }
+  const sekmeGuncelle = d => { sekmeBilgi = d; const k = document.getElementById('kic-sekmeler'); if (k) k.remove(); sekmeKutulari(); };
+  try { window.__kicIpc.sekmeDegisti(sekmeGuncelle); window.__kicIpc.sekmeAl().then(sekmeGuncelle).catch(() => {}); } catch (e) {}
+  setInterval(() => { try { sekmeKutulari(); } catch (e) {} }, 250);
   // Ayarlar vb. pencere açıkken gol okları ve sol üstteki Menü de ekranın geri kalanı gibi kararsın
   function karartUygula() {
     const kok = document.documentElement;
@@ -902,8 +937,8 @@
     if (kok.classList.contains('kic-karart') || !document.head) return;
     if (!document.getElementById('kic-karart-css')) {
       const st = document.createElement('style'); st.id = 'kic-karart-css';
-      st.textContent = 'html.kic-karart #hr-simge,html.kic-karart #kic-gol-kap button{pointer-events:none}'
-        + 'html.kic-karart #hr-simge::after,html.kic-karart #kic-gol-kap button::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--kic-ort)}';
+      st.textContent = 'html.kic-karart #hr-simge,html.kic-karart #kic-sekmeler,html.kic-karart #kic-gol-kap button{pointer-events:none}'
+        + 'html.kic-karart #hr-simge::after,html.kic-karart #kic-sekmeler button::after,html.kic-karart #kic-gol-kap button::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--kic-ort)}';
       document.head.appendChild(st);
     }
     let renk = '';
@@ -1418,20 +1453,17 @@
     const kap = document.createElement('div');
     const bas = document.createElement('div'); bas.textContent = 'Klip kalitesi'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
     const satir = document.createElement('div'); satir.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px';
-    const grup = (anahtar, secenekler, al) => {
-      const bt = secenekler.map(([v, ad]) => {
-        const b = document.createElement('button'); b.textContent = ad; b.dataset.kicSw = 0; delete b.dataset.kicSw;
-        b.style.cssText = 'color:#fff;border:2px solid transparent;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit';
-        b.onclick = () => { try { localStorage.setItem(anahtar, v); } catch (e) {} isaret(); };
-        satir.appendChild(b); return [v, b];
-      });
-      const isaret = () => bt.forEach(([v, b]) => { b.style.borderColor = String(v) === String(al()) ? '#fff' : 'transparent'; });
-      isaret(); return isaret;
+    const kutu = (anahtar, secenekler, al) => {          // yan yana iki açılır kutu
+      const s = document.createElement('select');
+      s.style.cssText = 'background:#1f2437;color:#fff;border:1px solid #3a4260;border-radius:4px;padding:4px 8px;cursor:pointer;font:inherit';
+      for (const [v, ad] of secenekler) s.add(new Option(ad, v));
+      s.value = al();
+      s.onchange = () => { try { localStorage.setItem(anahtar, s.value); } catch (e) {} };
+      s.onkeydown = e => e.stopPropagation();
+      satir.appendChild(s);
     };
-    const i1 = grup('kic-klip-h', [[720, '720p'], [1080, '1080p']], klipYuk);
-    const ay = document.createElement('span'); ay.style.cssText = 'flex-basis:100%;height:0';   // fps butonları hep kendi satırında: dar pencerede 120 fps tek başına alta kaymasın
-    satir.appendChild(ay);
-    const i2 = grup('kic-klip-fps', [[30, '30 fps'], [60, '60 fps'], [120, '120 fps']], klipFps);
+    kutu('kic-klip-h', [[720, '720p'], [1080, '1080p']], klipYuk);
+    kutu('kic-klip-fps', [[30, '30 fps'], [60, '60 fps'], [120, '120 fps']], klipFps);
     const not = document.createElement('div'); not.style.cssText = 'margin:6px 2px;color:#9ab;font-size:12px';
     not.textContent = 'Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).';
     kap.append(bas, satir, not);
@@ -1785,11 +1817,15 @@
   }
   function otoSifirla() { otoAtlanan = ''; leaveZaman = 0; otoHazir = true; otoSaha = null; otoSure = 0; otoToplam = 0; }
   let otoKapaniyor = false;
+  let otoSonBakis = 0;
   function otoKontrol() {
     if (otoKapaniyor) return;
     if (!otoRecAcik) { otoDurdur(); otoSifirla(); return; }
     const rp = $('[data-hook="replay"]');      // atılınca / bağlantı kopunca Haxball'un "replay kaydet" düğmesi
     if (otoAktif && rp && !rp.hidden && rp.getClientRects().length) { otoHaber(); rp.click(); otoAktif = false; otoSifirla(); return; }
+    // Yukarısı (atılma / kopma) her turda bakılır ki rec kaybolmasın; aşağısı (maç başladı / bitti vb.) 3 saniyede bir yeter
+    if (Date.now() - otoSonBakis < 3000) return;
+    otoSonBakis = Date.now();
     // Odada değilsek (ya da replay izleniyorsa) bir şey yapma
     if ($('.replay-controls-view') || (!$('.game-view') && !$('.room-view'))) { otoAktif = false; otoSifirla(); odaGirisT = 0; return; }
     if (!odaGirisT) odaGirisT = Date.now();
@@ -2602,12 +2638,11 @@
     kaydirSatir('Avatar opaklığı', 'kic-av-opak', 10, 100, 100);
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
     satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
-    satir('Performans testi: çizim kancalarını kapat (forma / top / saha temaları çalışmaz)', () => ls('kic-kanca-kapali', '0') === '1', v => { kaydetAyar('kic-kanca-kapali', v); window.dispatchEvent(new Event('kic-kanca')); }, bolum.detay);
-    satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());
+    satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.video);
     bolum.video.appendChild(klipKaliteAyari());
     const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:#9ab';
     const renk = t => t[1] ? `hsl(${t[1][0]},${Math.max(t[1][1], 8)}%,${(t[2] && t[2].b) || (t[1][1] ? 38 : 30)}%)` : '#244967';

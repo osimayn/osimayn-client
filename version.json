@@ -1,9 +1,9 @@
 {
-  "surum": 67,
+  "surum": 77,
   "dosyalar": {
-    "preload.js": "68e596c632fdab5d1f1337455a51704523516c90a8d39bb0b6e68f739e342c3e",
-    "oda.js": "e67448f0c0e689b4c794f3edfce198bb7f56f8e7f1b36a3c378e814d79ab64e6",
+    "preload.js": "a6b2082db5c0b29bd94f4e49ba06c2c44e71f8b7410d25c64af8ac062ee5dbd1",
+    "oda.js": "eab348fb1267285426d458e53a20c00ce38d2921e98d5bf6c5894aafe8c8f00d",
     "istatistik.js": "a8e396369c3421a2a0173ee02283f6bb1fcadc78be4da7305bc839ca93f85604",
-    "script.js": "8596ca7122b0a54213607c8737280188becea2f8b778c72c890de8dd3fc4454b"
+    "script.js": "70e6d81f208fe6ab22d9287f6e429dd399f648f949ea2377d291e7ea4e875939"
   }
 }
