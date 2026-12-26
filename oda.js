@@ -529,7 +529,7 @@
         s.kayit = false; s.son = null;
         if (s.hazir && a === b) {             // sahne çizimi başlıyor
           s.hazir = false; s.dunya = s.kamera = true;
-          s.onceki = s.diskler || []; s.diskler = [];
+          s.onceki = s.diskler || []; s.diskler = []; s.okNo = 0;
           s.W = this.canvas.width; s.H = this.canvas.height; s.olcek = a; window.__kicOlcek = { a, cv: this.canvas };
           const W = this.canvas.width, H = this.canvas.height, h = a / kanvasZoom;     // h: oyunun zoomsuz ölçeği
           const bosluk = (H - 2 * s.ty) * 135 / 65;                                  // üst skor + alt sohbet alanı
@@ -545,13 +545,19 @@
       if (ic || !s.dunya || !son) return ro.call(this, a);
       s.son = null;
       const m = gorus.ters ? -1 : 1;
-      if (kanvasZoom === 1 && okChatAltinda(s, son[0], son[1], a)) tr.call(this, 1e7, 0);     // oyuncu sohbetin altında ama ekranda görünüyor: ok yok
-      else if (kanvasZoom !== 1) {
-        let yeni = okTasi(s, son[0], son[1], a);
+      // Her okun kısa süre önce görünüp görünmediği tutulur: oyuncu ekranın köşesinde ileri geri giderken ok bir görünüp bir kaybolmasın
+      const simdi = Date.now(), no = s.okNo = (s.okNo || 0) + 1, zam = s.okZaman || (s.okZaman = []);
+      let gizle = false, yeni = null;
+      if (kanvasZoom === 1) gizle = okChatAltinda(s, son[0], son[1], a);       // oyuncu sohbetin altında ama ekranda görünüyor: ok yok
+      else {
+        yeni = okTasi(s, son[0], son[1], a);
         if (yeni === null && s.cam) yeni = okYedek(s, son[0], son[1], a);
-        if (!yeni) tr.call(this, 1e7, 0);                     // ekranın çok dışına: görünmez
-        else { tr.call(this, m * (yeni[0] - son[0]), yeni[1] - son[1]); a = yeni[2]; }
+        if (!yeni) gizle = true;                              // ekranın çok dışına ya da artık ekranda: görünmez
       }
+      if (gizle && simdi - (zam[no] || 0) < 400) gizle = false;     // yeni gizlendiyse hemen gizleme, 0,4 sn gözüksün (titremeyi keser)
+      else if (!gizle) zam[no] = simdi;
+      if (gizle) tr.call(this, 1e7, 0);
+      else if (yeni) { tr.call(this, m * (yeni[0] - son[0]), yeni[1] - son[1]); a = yeni[2]; }
       return ro.call(this, m < 0 ? Math.PI - a : a);
     };
     P.arc = function (x, y, r, a, b) {        // tam daireler = diskler
@@ -1352,6 +1358,51 @@
   })();
   const zoomUygula = () => {};
 
+  // Chat yazı boyutu (%)
+  const chatBoyOku = () => { try { return Math.min(150, Math.max(50, +localStorage.getItem('kic-chat-boy') || 100)); } catch (e) { return 100; } };
+  function chatBoyUygula() {
+    let st = document.getElementById('kic-chat-boy-stil');
+    const boy = chatBoyOku();
+    if (!st) {
+      if (!document.head) return;
+      st = document.createElement('style'); st.id = 'kic-chat-boy-stil'; document.head.appendChild(st);
+    }
+    const css = boy === 100 ? '' : `.chatbox-view [data-hook="log"]{font-size:${boy}%!important}`;
+    if (st.textContent !== css) st.textContent = css;
+  }
+  setInterval(() => { try { chatBoyUygula(); } catch (e) {} }, 500);
+
+  // Oda linki: "Link" butonuna basınca pencere hiç görünmeden link kopyalanır, butonun üstünde yazı çıkar
+  const linkYazisi = (r, yazi) => {
+    const d = document.createElement('div'); d.textContent = yazi;
+    d.style.cssText = `position:fixed;left:${r.left + r.width / 2}px;top:${r.top - 6}px;transform:translate(-50%,-100%);z-index:2147483000;background:#1a2125;color:#fff;border:1px solid #2d3a40;border-radius:5px;padding:5px 10px;font:13px "Open Sans",Arial,sans-serif;white-space:nowrap;pointer-events:none`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1500);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button');
+    if (!b || !(b.dataset.hook === 'link-btn' || /^\s*(copy link|link)\s*$/i.test(b.textContent))) return;
+    const r = b.getBoundingClientRect();
+    let zaman = 0;
+    const mo = new MutationObserver(() => {                  // pencere ekrana çizilmeden önce çalışır
+      const inp = [...document.querySelectorAll('input')].find(i => /haxball\.com\/play\?c=/.test(i.value) && i.closest('.dialog'));
+      if (!inp) return;
+      mo.disconnect(); clearTimeout(zaman);
+      const pencere = inp.closest('.dialog'), ust = pencere.parentElement;
+      const hedef = ust && ust !== document.body && ust.children.length === 1 ? ust : pencere;   // arkadaki karartma da gizlensin
+      const onceki = hedef.style.visibility; hedef.style.visibility = 'hidden';
+      let oldu = false;                                       // seçime bağlı değil: panoya değer doğrudan yazılır
+      const yaz = ev => { ev.clipboardData.setData('text/plain', inp.value); ev.preventDefault(); ev.stopImmediatePropagation(); oldu = true; };
+      window.addEventListener('copy', yaz, true);
+      try { document.execCommand('copy'); } catch (er) {}
+      window.removeEventListener('copy', yaz, true);
+      const kapat = [...pencere.querySelectorAll('button')].find(x => x.dataset.hook === 'close' || /^\s*close\s*$/i.test(x.textContent));
+      if (oldu && kapat) { kapat.click(); setTimeout(() => { hedef.style.visibility = onceki; }, 100); linkYazisi(r, 'Oda linki kopyalandı'); }
+      else { hedef.style.visibility = onceki; linkYazisi(r, oldu ? 'Oda linki kopyalandı' : 'Kopyalanamadı'); }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    zaman = setTimeout(() => mo.disconnect(), 1500);
+  }, true);
+
   function chatUygula() {
     let st = document.getElementById('kic-chat-stil');
     if (chatOp === null) { if (st) st.remove(); return; }
@@ -1444,7 +1495,14 @@
     r.oninput = () => { chatKaydet(parseFloat(r.value)); yaz(); };
     yaz(); cs.append(r, yz);
 
-    kap.append(baslik('Zoom'), zs);
+    const bs = satir(), br = document.createElement('input'), by = document.createElement('span');
+    br.type = 'range'; br.min = 50; br.max = 150; br.step = 5; br.dataset.kicChat = 1; br.style.flex = '1'; kicSl(br);
+    br.value = chatBoyOku();
+    const boyYaz = () => { by.textContent = br.value + '%'; };
+    br.oninput = () => { try { localStorage.setItem('kic-chat-boy', br.value); } catch (e) {} chatBoyUygula(); boyYaz(); };
+    boyYaz(); bs.append(br, by);
+
+    kap.append(baslik('Zoom'), zs, baslik('Chat yazı boyutu'), bs);
     return kap;
   }
 
@@ -2739,23 +2797,13 @@
     nickYerlestir();
   });
 
-  // Ayarlar açıkken nick kutusu yukarı alınır, ayar penceresi onun altına yerleşir; kapanınca ikisi de eski yerine döner
-  let nickKutu = null, nickEski = '';
+  // Client ayarları penceresi hep ekranın ortasında açılır; nick kutusu ve logoya dokunulmaz
   function nickYerlestir() {
-    if (secAcik()) return;
     const p = istemciPenceresi; if (!p) return;
-    const k = p.style.display !== 'none' ? $('.choose-nickname-view > *') : null;
-    if (nickKutu && nickKutu !== k) { nickKutu.style.cssText = nickEski; nickKutu = null; }
-    if (!k) { Object.assign(p.style, { top: '50%', transform: 'translate(-50%,-50%)', maxHeight: '', overflowY: '' }); return; }
-    if (!nickKutu) {
-      nickKutu = k; nickEski = k.style.cssText;
-      const en = k.offsetWidth;
-      Object.assign(k.style, { position: 'fixed', top: '8px', left: '50%', transform: 'translateX(-50%)', margin: '0', width: en + 'px', boxSizing: 'border-box' });
-    }
-    const ust = Math.round(k.getBoundingClientRect().bottom) + 8;
-    Object.assign(p.style, { top: ust + 'px', transform: 'translateX(-50%)', maxHeight: Math.max(160, window.innerHeight - ust - 8) + 'px', overflowY: '', boxSizing: 'border-box' });
+    if (p.dataset.kicOrta) return;
+    p.dataset.kicOrta = '1';
+    Object.assign(p.style, { top: 'max(8px, calc((100vh - 480px) / 2))', left: '50%', transform: 'translateX(-50%)', maxHeight: 'calc(100vh - max(8px, calc((100vh - 480px) / 2)) - 8px)', overflowY: 'auto', boxSizing: 'border-box' });   // üst kenar sabit: sekme değişince sadece alt taraf uzar/kısalır
   }
-  setInterval(() => { try { nickYerlestir(); } catch (e) { hataYaz('nick', e); } }, 200);
   // Ayar pencerelerinde bir yere tıklayınca sol üst menü kapanmasın
   let menuAcikKalsin = null;                 // tıklamadan hemen önce not edilir, menüyü kapatan kod çalıştıktan sonra geri açılır
   window.addEventListener('mousedown', e => {
