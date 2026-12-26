@@ -922,7 +922,7 @@
         kap.appendChild(b);
       };
       if (acik.length < 3) kutu('+', false, () => window.__kicIpc.sekmeYeni());
-      for (const n of acik) kutu(String(n), n === aktif, () => window.__kicIpc.sekmeGec(n), n > 1 && (() => window.__kicIpc.sekmeKapat(n)));
+      for (const n of acik) kutu(String(n), n === aktif, () => window.__kicIpc.sekmeGec(n), acik.length > 1 && (() => window.__kicIpc.sekmeKapat(n)));
     }
     // Skorbordun içine koyunca odadayken üstteki katmanlar tıklamayı yutuyordu: body'de durur, skorbordun üstüne hizalanır
     if (kap.parentElement !== document.body) document.body.appendChild(kap);
@@ -1229,9 +1229,9 @@
       button[disabled]:not([data-kic-sw]){background:hsl(${h},${Math.round(s * 0.35)}%,${Math.max(o.b - 6, 4)}%)!important}
       .dialog h1,h1,#hx-panel h3,#hr-panel h3{border-bottom-color:${ac}!important}`;
     st.textContent += `
-      input[type=range]{accent-color:${ac}!important}
-      input[type=range]::-webkit-slider-thumb{background:${ac}!important;border-color:${ac}!important}
-      input[type=range]::-webkit-slider-runnable-track{background-color:${hv}!important}
+      input[type=range]{-webkit-appearance:none!important;appearance:none!important;background:transparent!important;border:0!important;height:16px!important;padding:0!important;cursor:pointer}
+      input[type=range]::-webkit-slider-runnable-track{-webkit-appearance:none!important;height:4px!important;border:0!important;border-radius:2px!important;background:${hv}!important}
+      input[type=range]::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:14px!important;height:14px!important;margin-top:-5px!important;border:0!important;border-radius:50%!important;background:${ac}!important;box-shadow:none!important}
       [data-kic-bas],[data-kic-bas] *{background:hsl(${h},${Math.round(s * 0.5)}%,${o.bas}%)!important}`;
     temaRenkle();
   }
@@ -1370,7 +1370,7 @@
     const css = boy === 100 ? '' : `.chatbox-view [data-hook="log"]{font-size:${boy}%!important}`;
     if (st.textContent !== css) st.textContent = css;
   }
-  setInterval(() => { try { chatBoyUygula(); } catch (e) {} }, 500);
+  if (document.head) chatBoyUygula(); else document.addEventListener('DOMContentLoaded', chatBoyUygula, { once: true });
 
   // Oda linki: "Link" butonuna basınca pencere hiç görünmeden link kopyalanır, butonun üstünde yazı çıkar
   const linkYazisi = (r, yazi) => {
@@ -1382,25 +1382,37 @@
     const b = e.target.closest && e.target.closest('button');
     if (!b || !(b.dataset.hook === 'link-btn' || /^\s*(copy link|link)\s*$/i.test(b.textContent))) return;
     const r = b.getBoundingClientRect();
-    let zaman = 0;
-    const mo = new MutationObserver(() => {                  // pencere ekrana çizilmeden önce çalışır
-      const inp = [...document.querySelectorAll('input')].find(i => /haxball\.com\/play\?c=/.test(i.value) && i.closest('.dialog'));
-      if (!inp) return;
-      mo.disconnect(); clearTimeout(zaman);
-      const pencere = inp.closest('.dialog'), ust = pencere.parentElement;
-      const hedef = ust && ust !== document.body && ust.children.length === 1 ? ust : pencere;   // arkadaki karartma da gizlensin
-      const onceki = hedef.style.visibility; hedef.style.visibility = 'hidden';
-      let oldu = false;                                       // seçime bağlı değil: panoya değer doğrudan yazılır
-      const yaz = ev => { ev.clipboardData.setData('text/plain', inp.value); ev.preventDefault(); ev.stopImmediatePropagation(); oldu = true; };
-      window.addEventListener('copy', yaz, true);
-      try { document.execCommand('copy'); } catch (er) {}
-      window.removeEventListener('copy', yaz, true);
-      const kapat = [...pencere.querySelectorAll('button')].find(x => x.dataset.hook === 'close' || /^\s*close\s*$/i.test(x.textContent));
-      if (oldu && kapat) { kapat.click(); setTimeout(() => { hedef.style.visibility = onceki; }, 100); linkYazisi(r, 'Oda linki kopyalandı'); }
-      else { hedef.style.visibility = onceki; linkYazisi(r, oldu ? 'Oda linki kopyalandı' : 'Kopyalanamadı'); }
-    });
+    let pencere = null, hedef = null, onceki = '', bitti = false;
+    const bul = () => [...document.querySelectorAll('.dialog')].find(p => p.querySelector('input') && [...p.querySelectorAll('button')].some(x => /copy to clipboard/i.test(x.textContent) || x.dataset.hook === 'copy'));
+    const gizle = () => {                                    // link daha gelmeden, pencere ekrana çizilmeden gizlenir
+      if (pencere || !(pencere = bul())) return;
+      const ust = pencere.parentElement;
+      hedef = ust && ust !== document.body && ust.children.length === 1 ? ust : pencere;   // arkadaki karartma da
+      onceki = hedef.style.visibility; hedef.style.visibility = 'hidden';
+    };
+    const mo = new MutationObserver(gizle);
     mo.observe(document.body, { childList: true, subtree: true });
-    zaman = setTimeout(() => mo.disconnect(), 1500);
+    const son = Date.now() + 3000;
+    const bekle = () => {                                    // sadece tıklamadan sonra, link gelene kadar
+      if (bitti) return;
+      gizle();
+      const inp = pencere && pencere.querySelector('input');
+      const var_ = inp && /haxball\.com\/play\?c=/.test(inp.value);
+      if (!var_ && Date.now() < son) return void setTimeout(bekle, 20);
+      bitti = true; mo.disconnect();
+      let oldu = false;
+      if (var_) {
+        const yaz = ev => { ev.clipboardData.setData('text/plain', inp.value); ev.preventDefault(); ev.stopImmediatePropagation(); oldu = true; };
+        window.addEventListener('copy', yaz, true);
+        try { document.execCommand('copy'); } catch (er) {}
+        window.removeEventListener('copy', yaz, true);
+      }
+      const kapat = oldu && [...pencere.querySelectorAll('button')].find(x => x.dataset.hook === 'close' || /^\s*close\s*$/i.test(x.textContent));
+      if (kapat) kapat.click();
+      if (hedef) { const h = hedef; setTimeout(() => { h.style.visibility = onceki; }, kapat ? 100 : 0); }
+      linkYazisi(r, oldu ? 'Oda linki kopyalandı' : 'Kopyalanamadı');
+    };
+    setTimeout(bekle, 0);
   }, true);
 
   function chatUygula() {
@@ -1810,7 +1822,7 @@
   const otoHaber = () => { try { window.__kicIpc.otoRec(); } catch (e) {} };
   // Oda adı rec dosyasının adında kullanılır
   let odaSon = '';
-  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} }
+  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} if (ad) { try { window.__kicIpc.istNick(localStorage.getItem('player_name') || ''); } catch (e) {} } }   // odaya girince nick istatistik için bildirilir
   function odaAdiOku() {
     const el = $('[data-hook="room-name"]');
     if (el && el.textContent.trim()) odaAdiYaz(el.textContent.trim());
@@ -1969,6 +1981,16 @@
     const b = e.isTrusted && e.target.closest && e.target.closest('[data-hook="leave-btn"]');
     if (!b || b.closest('.replay-controls-view')) return;
     try { recAyarla(false); otoAktif = false; otoHazir = false; } catch (er) { hataYaz('leave', er); }
+    // Onay penceresi ekrana hiç çizilmesin: açıldığı anda gizlenir
+    const mo = new MutationObserver(() => {
+      const p = document.querySelector('.leave-room-view'); if (!p) return;
+      mo.disconnect();
+      const ust = p.parentElement, h = ust && ust !== document.body && ust.children.length === 1 ? ust : p;
+      const onceki = h.style.visibility; h.style.visibility = 'hidden';
+      setTimeout(() => { h.style.visibility = onceki; }, 1000);      // çıkılamadıysa pencere geri görünür
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => mo.disconnect(), 1000);
     let kalan = 20;
     const onayla = () => {
       const o = $('[data-hook="leave"]') || $$('button').find(x => x.textContent.trim() === 'Leave' && x.dataset.hook !== 'leave-btn' && x.getClientRects().length);
@@ -1992,6 +2014,22 @@
       return asil.apply(this, arguments);
     };
   })();
+  // ---------- Oyuncu halkası ----------
+  // Haxball oyuncunun etrafına dolgusuz, beyaz, kalınlık 3, saydamlık 0.3 bir daire çizer (F12 ile ölçüldü). Ayar açıksa o stroke atlanır (sadece çizim anında bakılır).
+  let halkaGizle = ls('kic-halka', '0') === '1';
+  (function () {
+    const P = CanvasRenderingContext2D.prototype, arcO = P.arc, fillO = P.fill, strokeO = P.stroke;
+    let tamDaire = false;
+    P.arc = function (x, y, r, a0, a1) { tamDaire = a0 === 0 && a1 === 2 * Math.PI; return arcO.apply(this, arguments); };
+    P.fill = function () { tamDaire = false; return fillO.apply(this, arguments); };
+    P.stroke = function () {
+      if (tamDaire) {
+        tamDaire = false;
+        if (halkaGizle && this.lineWidth === 3 && this.strokeStyle === '#ffffff' && Math.abs(this.globalAlpha - 0.3) < 0.011 && this.canvas.isConnected && this.canvas.width > 300) return;
+      }
+      return strokeO.apply(this, arguments);
+    };
+  })();
   function cizgiAyari() {
     const kap = document.createElement('div');
     const bas = document.createElement('div'); bas.textContent = 'Saha çizgisi kalınlığı'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
@@ -2005,22 +2043,7 @@
   }
 
   // Client ayarlarındaki kaydırıcılar: yuvarlak köşeli, dolgulu çubuk ve yuvarlak tutamak
-  function kicSl(r) {
-    if (!document.getElementById('kic-sl-css') && document.head) {
-      const st = document.createElement('style'); st.id = 'kic-sl-css';
-      st.textContent = `input.kic-sl[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;border:0;outline:none;cursor:pointer;margin:9px 0;padding:0;
-        background:linear-gradient(to right,var(--kic-a,#7e92d6) var(--p,50%),rgba(255,255,255,.16) var(--p,50%))!important}
-        input.kic-sl[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:transparent!important}
-        input.kic-sl[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#fff!important;border:0!important;box-shadow:0 1px 4px rgba(0,0,0,.55);transition:transform .1s}
-        input.kic-sl[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}`;
-      document.head.appendChild(st);
-    }
-    r.classList.add('kic-sl');
-    const g = () => { const mn = +r.min || 0, mx = +r.max || 1; r.style.setProperty('--p', Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'); };
-    r.addEventListener('input', g); g();
-  }
-  setInterval(() => { if (secAcik()) return; for (const r of document.querySelectorAll('input[type=range]:not(.kic-sl)')) { try { kicSl(r); } catch (e) {} }   // menüdeki ve Haxball'ın kendi çubukları da aynı görünsün
-    for (const r of document.querySelectorAll('input.kic-sl')) { const mn = +r.min || 0, mx = +r.max || 1, p = Math.max(0, Math.min(100, (+r.value - mn) / (mx - mn) * 100)) + '%'; if (r.style.getPropertyValue('--p') !== p) r.style.setProperty('--p', p); } }, 500);
+  function kicSl() {}   // ayrı beyaz stil yok: tüm kaydırıcılar temanın mavi stilini kullanır
 
   // ---------- Gol yazısı ("Red Scores!") ve gol sesleri ----------
   const GOL_STIL = { orj: 'Klasik', modern: 'Modern', neon: 'Neon', cerceve: 'Çerçeveli', afis: 'Afiş', minimal: 'Minimal' };
@@ -2617,6 +2640,58 @@
     try { istemciSekmesiEkle(); } catch (e) { hataYaz('sekme', e); }
   }).observe(document, { childList: true, subtree: true });
 
+  // "Konumum değişmesin": Haxball'ın listesinden ülke seçilince yalnızca bayrak değişir, enlem / boylam gerçek konumda kalır
+  const konumSabit = () => { try { return localStorage.getItem('kic-konum-sabit') === '1'; } catch (e) { return false; } };
+  const gercekKonumla = deger => {
+    try {
+      const yeni = JSON.parse(deger), g = JSON.parse(localStorage.getItem('geo'));
+      if (yeni && g && isFinite(g.lat) && isFinite(g.lon)) return JSON.stringify(Object.assign(yeni, { lat: g.lat, lon: g.lon }));
+    } catch (e) {}
+    return deger;
+  };
+  const ULKE_KONUM = 'ad 42.5 1.5,ae 24 54,af 33 65,ag 17 -61.8,ai 18.2 -63,al 41 20,am 40 45,ao -12.5 18.5,ar -34 -64,as -14.3 -170,at 47.3 13.3,au -27 133,aw 12.5 -70,az 40.5 47.5,ba 44 18,bb 13.2 -59.5,bd 24 90,be 50.8 4,bf 13 -2,bg 43 25,bh 26 50.5,bi -3.5 30,bj 9.5 2.25,bm 32.3 -64.8,bn 4.5 114.7,bo -17 -65,br -10 -55,bs 24.3 -76,bt 27.5 90.5,bw -22 24,by 53 28,bz 17.3 -88.8,ca 60 -95,cd 0 25,cf 7 21,cg -1 15,ch 47 8,ci 8 -5,ck -21.2 -159.8,cl -30 -71,cm 6 12,cn 35 105,co 4 -72,cr 10 -84,cu 21.5 -80,cv 16 -24,cy 35 33,cz 49.8 15.5,de 51 9,dj 11.5 43,dk 56 10,dm 15.4 -61.3,do 19 -70.7,dz 28 3,ec -2 -77.5,ee 59 26,eg 27 30,eh 24.5 -13,er 15 39,es 40 -4,et 8 38,fi 64 26,fj -18 175,fm 6.9 158.2,fo 62 -7,fr 46 2,ga -1 11.8,gb 54 -2,gd 12.1 -61.7,ge 42 43.5,gf 4 -53,gh 8 -2,gi 36.1 -5.4,gl 72 -40,gm 13.5 -16.5,gn 11 -10,gp 16.3 -61.6,gq 2 10,gr 39 22,gt 15.5 -90.3,gu 13.5 144.8,gw 12 -15,gy 5 -59,hk 22.3 114.2,hn 15 -86.5,hr 45.2 15.5,ht 19 -72.4,hu 47 20,id -5 120,ie 53 -8,il 31.5 34.8,in 20 77,iq 33 44,ir 32 53,is 65 -18,it 42.8 12.8,jm 18.3 -77.5,jo 31 36,jp 36 138,ke 1 38,kg 41 75,kh 13 105,ki 1.4 173,km -12.2 44.3,kn 17.3 -62.8,kp 40 127,kr 37 127.5,kw 29.3 47.7,ky 19.5 -80.5,kz 48 68,la 18 105,lb 33.8 35.8,lc 13.9 -61,li 47.2 9.5,lk 7 81,lr 6.5 -9.5,ls -29.5 28.5,lt 56 24,lu 49.8 6.2,lv 57 25,ly 25 17,ma 32 -5,mc 43.7 7.4,md 47 29,me 42.5 19.3,mg -20 47,mh 9 168,mk 41.8 22,ml 17 -4,mm 22 98,mn 46 105,mo 22.2 113.5,mq 14.7 -61,mr 20 -12,ms 16.8 -62.2,mt 35.9 14.4,mu -20.3 57.5,mv 3.2 73,mw -13.5 34,mx 23 -102,my 2.5 112.5,mz -18.3 35,na -22 17,nc -21.5 165.5,ne 16 8,ng 10 8,ni 13 -85,nl 52.5 5.8,no 62 10,np 28 84,nr -0.5 166.9,nu -19 -169.9,nz -41 174,om 21 57,pa 9 -80,pe -10 -76,pf -15 -140,pg -6 147,ph 13 122,pk 30 70,pl 52 20,pm 46.8 -56.3,pr 18.3 -66.5,ps 32 35.2,pt 39.5 -8,pw 7.5 134.5,py -23 -58,qa 25.5 51.3,re -21.1 55.6,ro 46 25,rs 44 21,ru 60 100,rw -2 30,sa 25 45,sb -8 159,sc -4.6 55.7,sd 15 30,se 62 15,sg 1.4 103.8,sh -15.9 -5.7,si 46 15,sk 48.7 19.5,sl 8.5 -11.5,sm 43.8 12.4,sn 14 -14,so 10 49,sr 4 -56,ss 7 30,st 1 7,sv 13.8 -88.9,sy 35 38,sz -26.5 31.5,tc 21.8 -71.6,td 15 19,tg 8 1.2,th 15 100,tj 39 71,tk -9 -172,tl -8.8 125.9,tm 40 60,tn 34 9,to -20 -175,tr 39 35,tt 11 -61,tv -8 178,tw 23.5 121,tz -6 35,ua 49 32,ug 1 32,us 38 -97,uy -33 -56,uz 41 64,va 41.9 12.5,vc 13.3 -61.2,ve 8 -66,vg 18.5 -64.5,vi 18.3 -64.8,vn 16 106,vu -16 167,wf -13.3 -176.2,ws -13.6 -172.3,xk 42.6 20.9,ye 15 48,yt -12.8 45.2,za -29 24,zm -15 30,zw -20 30';
+  const eskiYaz = Storage.prototype.setItem;
+  const yenile = () => setTimeout(() => { if (!document.querySelector('.game-view, .room-view')) window.top.location.reload(); }, 150);
+  // Seçilen ülkenin kendi konumu saklanır: düğme kapatılınca geri konur
+  const ulkeSakla = v => { try { if (v && gercekKonumla(v) !== v) eskiYaz.call(localStorage, 'kic-geo-ulke', v); } catch (e) {} };
+  const sabitle = () => {
+    const v = localStorage.getItem('geo_override'); if (!v) return;
+    ulkeSakla(v); eskiYaz.call(localStorage, 'geo_override', gercekKonumla(v));
+  };
+  Storage.prototype.setItem = function (k, v) {
+    if (k !== 'geo_override') return eskiYaz.call(this, k, v);
+    ulkeSakla(v);
+    if (!konumSabit()) return eskiYaz.call(this, k, v);
+    eskiYaz.call(this, k, gercekKonumla(v));
+    yenile();                              // oyun konumu hafızada tutar: yenilenince kayıtlı gerçek konum okunur
+  };
+  try { if (konumSabit()) sabitle(); } catch (e) {}      // açılışta, oyun okumadan önce
+  document.addEventListener('click', () => setTimeout(() => {          // Settings > Misc açılınca düğme eklenir
+    const o = [...document.querySelectorAll('button')].find(b => /override/i.test(b.textContent) && !b.dataset.kicKonum);
+    if (!o || o.parentElement.querySelector('[data-kic-konum]')) return;
+    const b = document.createElement('button'); b.dataset.kicKonum = 1; b.className = o.className; b.style.cssText = 'display:block;width:100%;margin-top:6px';
+    const ciz = () => { b.textContent = (konumSabit() ? '✔' : '✖') + ' Konum değişmesin'; };
+    b.onclick = () => {
+      try {
+        const ac = !konumSabit(); eskiYaz.call(localStorage, 'kic-konum-sabit', ac ? '1' : '0');
+        const v = localStorage.getItem('geo_override');
+        if (v && ac) sabitle();
+        else if (v) {                                  // kapatınca ülkenin kendi konumuna dönülür
+          const u = localStorage.getItem('kic-geo-ulke');
+          let yeni = u && JSON.parse(u).code === JSON.parse(v).code ? u : null;
+          if (!yeni) {                                 // saklı konum yoksa ülkenin yaklaşık merkezi kullanılır
+            const code = JSON.parse(v).code, k = ULKE_KONUM.split(',').find(x => x.startsWith(code + ' '));
+            if (k) { const [, lat, lon] = k.split(' '); yeni = JSON.stringify({ lat: +lat, lon: +lon, code }); }
+          }
+          if (yeni) eskiYaz.call(localStorage, 'geo_override', yeni);
+        }
+        if (v) yenile();
+      } catch (e) {}
+      ciz();
+    };
+    ciz(); o.insertAdjacentElement('afterend', b);
+  }, 0), true);
+
   function dizilimAyari() {
     const kap = document.createElement('div');
     const bas = document.createElement('div'); bas.textContent = 'Oto rec alınmayacak map adları (virgülle)'; bas.style.cssText = 'margin:12px 2px 6px';
@@ -2697,9 +2772,22 @@
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
     satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
+    {
+      let ac = false;
+      const d = document.createElement('div'); d.style.cssText = 'padding:7px 2px;cursor:pointer;user-select:none';
+      const ust = document.createElement('div'); ust.style.cssText = 'display:flex;gap:10px;align-items:center';
+      const ik = document.createElement('span'); ik.style.cssText = 'width:16px;text-align:center'; ik.textContent = '✖';
+      const yz = document.createElement('span'); yz.textContent = 'Anonim kullanım istatistiği gönder';
+      const alt = document.createElement('div'); alt.textContent = 'Rastgele bir kimlik, nick ve sürüm numarası gönderilir. IP ya da oda bilgisi gönderilmez.'; alt.style.cssText = 'margin:2px 0 0 26px;font-size:12px;opacity:.6';
+      const ciz = () => { ik.textContent = ac ? '✔' : '✖'; };
+      try { window.__kicIpc.istAl().then(v => { ac = !!v; ciz(); }).catch(() => {}); } catch (e) {}
+      d.onclick = () => { ac = !ac; ciz(); try { window.__kicIpc.istYaz(ac); } catch (e) {} };
+      ust.append(ik, yz); d.append(ust, alt); bolum.detay.appendChild(d);
+    }
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());
+    satir('Oyuncu halkasını gizle', () => halkaGizle, v => { halkaGizle = v; kaydetAyar('kic-halka', v); }, bolum.video);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.video);
     bolum.video.appendChild(klipKaliteAyari());
     const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:#9ab';
@@ -2762,6 +2850,7 @@
       tabs.style.display = 'none';
       digerleri().forEach(e => { if (!('kicOnc' in e.dataset)) e.dataset.kicOnc = e.style.display; e.style.display = 'none'; });
       icerik.style.display = 'block';
+      for (const g of icerik.querySelectorAll('[data-kic-kaydir]')) { try { kaydirmaBoyu(g); } catch (e) {} }   // yükseklik ilk çizimden önce hesaplanır
       bC.classList.add('selected'); bS.classList.remove('selected'); vurgu(bC, bS);
     };
     bS.onclick = ayarlar; bC.onclick = client;
@@ -2795,6 +2884,7 @@
     }
     istemciPenceresi.style.display = (e.detail && e.detail.ac) ? 'block' : 'none';
     nickYerlestir();
+    for (const g of istemciPenceresi.querySelectorAll('[data-kic-kaydir]')) { try { kaydirmaBoyu(g); } catch (e) {} }
   });
 
   // Client ayarları penceresi hep ekranın ortasında açılır; nick kutusu ve logoya dokunulmaz
@@ -3055,6 +3145,21 @@
   }, true);
   document.addEventListener('keydown', e => {
     if (cz.acik && e.ctrlKey && !e.shiftKey && e.code === 'KeyZ') { e.preventDefault(); e.stopPropagation(); cz.sekiller.pop(); czCiz(); }
+  }, true);
+
+  // Ctrl+F: oda listesinde oda aramayı, harita seçme penceresinde harita aramayı açar
+  window.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyF') return;
+    let inp = document.querySelector('.pick-stadium-view input[placeholder="Harita ara..."]');
+    if (!inp) {
+      const ab = [...document.querySelectorAll('button')].find(x => x.textContent.startsWith('Oda Arama') && x.getClientRects().length);
+      if (!ab) return;
+      if (ab.textContent.includes('❌')) ab.click();            // arama kapalıysa aç
+      inp = ab.parentElement.querySelector('input');
+    }
+    if (!inp) return;
+    e.preventDefault(); e.stopImmediatePropagation();          // tek başına F (favori ekle) çalışmasın
+    inp.focus(); inp.select();
   }, true);
 
   // ---------- Harita seçme penceresinde arama ----------
