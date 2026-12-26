@@ -13,7 +13,7 @@ try {
         otoRec: () => ipcRenderer.send('kic-otorec'), odaAdi: a => ipcRenderer.send('kic-oda', a),
         indirildi: f => ipcRenderer.on('kic-indi', (e, b) => f(b)),
         kapaniyor: f => ipcRenderer.on('kic-kapaniyor', () => f()),
-        guncelAl: () => ipcRenderer.sendSync('kic-guncel-al'), istAl: () => ipcRenderer.invoke('kic-ist-al'), istYaz: v => ipcRenderer.send('kic-ist-yaz', v), istNick: n => ipcRenderer.send('kic-ist-nick', n), guncelYaz: v => ipcRenderer.send('kic-guncel-yaz', v),
+        guncelAl: () => ipcRenderer.sendSync('kic-guncel-al'), guncelYaz: v => ipcRenderer.send('kic-guncel-yaz', v),
         resimKopyala: u => ipcRenderer.invoke('kic-resim', u),
         sekmeAl: () => ipcRenderer.invoke('kic-sekme-al'), sekmeGec: n => ipcRenderer.send('kic-sekme-gec', n), sekmeYeni: () => ipcRenderer.send('kic-sekme-yeni'), sekmeKapat: n => ipcRenderer.send('kic-sekme-kapat', n),
         sekmeDegisti: f => ipcRenderer.on('kic-sekme', (e, d) => f(d)),

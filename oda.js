@@ -475,14 +475,41 @@
   // Hangi diski gösterdiği bulunamayan ok kaybolmasın: eski kenara yaslıysa yeni (daha geniş) kenara taşınır
   // Oyun, sohbet alanını görünmeyen yer sayıp orada kalan oyuncular için ok çiziyor. Okun gösterdiği oyuncu (bir önceki karedeki
   // konumlarından, okun yönü boyunca bulunur) ekranın altında hâlâ görünüyorsa ok çizilmez. Oyuncu bulunamazsa ok yine çıkar.
-  function okChatAltinda(s, x, y, aci) {
+  // Sohbet kutusunun ekrandaki yeri ve opaklığı (0,25 sn önbellek): sohbetin arkasında kalan oyuncunun oku, sohbet belirgin olduğu sürece gösterilir
+  const sohbetOn = { t: 0, r: null, op: 1 };
+  function sohbetKutusu() {
+    const t = performance.now();
+    if (t - sohbetOn.t < 250) return sohbetOn;
+    sohbetOn.t = t; sohbetOn.r = null;
+    try {
+      const el = document.querySelector('.game-view .chatbox-view') || document.querySelector('.chatbox-view');
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 20 && r.height > 20) {
+          sohbetOn.r = r;
+          const op = chatOp !== null ? chatOp : parseFloat(getComputedStyle(el).opacity);
+          sohbetOn.op = Number.isFinite(op) ? op : 1;
+        }
+      }
+    } catch (e) {}
+    return sohbetOn;
+  }
+  function okChatAltinda(s, x, y, aci, cv) {
     if (!s.onceki || !s.cam || !s.olcek || s.ty == null || !s.W) return false;
     const dx = Math.cos(aci), dy = Math.sin(aci), h = s.olcek;
     for (const [px, py] of s.onceki) {
       const vx = px - x, vy = py - y;
       if (vx * dx + vy * dy < 20 || Math.abs(vx * dy - vy * dx) > 8) continue;          // okun doğrultusunda olmalı
       const ex = s.W / 2 + (px - s.cam[0]) * h, ey = s.ty + (py - s.cam[1]) * h;
-      if (ey > s.ty && ey <= s.H - 6 && ex >= 6 && ex <= s.W - 6) return true;
+      if (ey > s.ty && ey <= s.H - 6 && ex >= 6 && ex <= s.W - 6) {
+        const k = cv && sohbetKutusu();
+        if (k && k.r && k.op >= 0.3) {                      // sohbet belirgin: oyuncu sohbetin arkasındaysa (tam görünmüyorsa) ok gösterilir
+          const cr = cv.getBoundingClientRect(), o2 = cr.width && s.W ? cr.width / s.W : 1, m = 15 * h * o2;
+          const cx = cr.left + ex * o2, cy = cr.top + ey * o2;
+          if (cx + m > k.r.left && cx - m < k.r.right && cy + m > k.r.top && cy - m < k.r.bottom) continue;
+        }
+        return true;
+      }
     }
     return false;
   }
@@ -548,14 +575,18 @@
       // Her okun kısa süre önce görünüp görünmediği tutulur: oyuncu ekranın köşesinde ileri geri giderken ok bir görünüp bir kaybolmasın
       const simdi = Date.now(), no = s.okNo = (s.okNo || 0) + 1, zam = s.okZaman || (s.okZaman = []);
       let gizle = false, yeni = null;
-      if (kanvasZoom === 1) gizle = okChatAltinda(s, son[0], son[1], a);       // oyuncu sohbetin altında ama ekranda görünüyor: ok yok
+      if (kanvasZoom === 1) gizle = okChatAltinda(s, son[0], son[1], a, this.canvas);       // oyuncu sohbetin altında ama ekranda görünüyor: ok yok
       else {
         yeni = okTasi(s, son[0], son[1], a);
         if (yeni === null && s.cam) yeni = okYedek(s, son[0], son[1], a);
         if (!yeni) gizle = true;                              // ekranın çok dışına ya da artık ekranda: görünmez
       }
-      if (gizle && simdi - (zam[no] || 0) < 400) gizle = false;     // yeni gizlendiyse hemen gizleme, 0,4 sn gözüksün (titremeyi keser)
-      else if (!gizle) zam[no] = simdi;
+      // Sadece oyun zoomu açıkken: yeni gizlendiyse hemen gizleme, 0,4 sn gözüksün (titremeyi keser).
+      // Zoom 1'de gizleme kararı "oyuncu sohbetin altında görünüyor" demek; orada bekleme yapılırsa sohbet altındaki oyuncuların okları sürekli geri gelir.
+      if (kanvasZoom !== 1) {
+        if (gizle && simdi - (zam[no] || 0) < 400) gizle = false;
+        else if (!gizle) zam[no] = simdi;
+      }
       if (gizle) tr.call(this, 1e7, 0);
       else if (yeni) { tr.call(this, m * (yeni[0] - son[0]), yeni[1] - son[1]); a = yeni[2]; }
       return ro.call(this, m < 0 ? Math.PI - a : a);
@@ -1222,7 +1253,11 @@
       if (!kok) return;                                    // sayfa daha oluşmadı, interval tekrar dener
       st = document.createElement('style'); st.id = 'kic-tema'; kok.appendChild(st);
     }
-    st.textContent = `:root{--kic-b:${b};--kic-h:${hv};--kic-a:${ac}}
+    const ib = `hsl(${h},${Math.round(s * 0.45)}%,${Math.max(2, Math.round(o.d * 0.6))}%)`, nt = `hsl(${h},${Math.min(s, 45)}%,78%)`;   // ib: yazı kutuları, nt: açıklama yazıları
+    st.textContent = `:root{--kic-b:${b};--kic-h:${hv};--kic-a:${ac};--kic-i:${ib};--kic-t:${nt}}
+      .kic-ayar input:not([type=range]):not([type=checkbox]):not([type=color]),.kic-ayar textarea{background:${ib}!important;border-color:${b}!important;color:#fff!important}
+      .kic-ayar select{background:${b}!important;border-color:${hv}!important;color:#fff!important}
+      .kic-ayar select:hover{background:${hv}!important}
       .dialog,#hx-panel,#hr-panel,#hx-fav{background:${d}!important}
       button:not([disabled]):not([data-kic-sw]){background:${b}!important}
       button:not([disabled]):not([data-kic-sw]):hover{background:${hv}!important}
@@ -1247,7 +1282,7 @@
   }
 
   // Haxball'ın kendi mavi alanları (Nick satırı, Replays vb.): sınıfını bilmesek de mavi tonlu arka planı tema rengine çevirir
-  const KORU = '.red,.blue,.spectators,.spec,[data-hook*="red-" i],[data-hook*="blue-" i],[data-hook*="spec" i],[data-kic-sw],.sw,.hx,canvas';
+  const KORU = '.red,.blue,.spectators,.spec,[data-hook*="red-" i],[data-hook*="blue-" i],[data-hook*="spec" i],[data-kic-sw],.sw,.hx,canvas,#kic-kamera-panel .nokta';   // kamera listesindeki kırmızı / mavi takım noktaları tema rengine boyanmaz
   function renkAyir(c) {
     const m = /rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/.exec(c || ''); if (!m) return null;
     const [r, g, b] = [m[1], m[2], m[3]].map(x => x / 255), a = m[4] === undefined ? 1 : +m[4];
@@ -1534,7 +1569,7 @@
     };
     kutu('kic-klip-h', [[720, '720p'], [1080, '1080p']], klipYuk);
     kutu('kic-klip-fps', [[30, '30 fps'], [60, '60 fps'], [120, '120 fps']], klipFps);
-    const not = document.createElement('div'); not.style.cssText = 'margin:6px 2px;color:#9ab;font-size:12px';
+    const not = document.createElement('div'); not.style.cssText = 'margin:6px 2px;color:var(--kic-t,#9ab);font-size:12px';
     not.textContent = 'Klip tuşuyla alınan kayıtlar bu kaliteyle kaydedilir. Yüksek kalite daha çok işlemci kullanır. Kayıt, oyunun çizdiği kare hızını geçemez (oyun 75 fps çiziyorsa 120 seçmek fark etmez).';
     kap.append(bas, satir, not);
     return kap;
@@ -1644,12 +1679,12 @@
     const bas = document.createElement('div'); bas.textContent = 'İndirme klasörleri'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
     kap.appendChild(bas);
     const ipc = window.__kicIpc;
-    if (!ipc || !ipc.klasorAl) { const n = document.createElement('div'); n.textContent = 'Klasör seçimi bu ortamda kullanılamıyor.'; n.style.cssText = 'color:#9ab;font-size:12px;margin:2px'; kap.appendChild(n); return kap; }
+    if (!ipc || !ipc.klasorAl) { const n = document.createElement('div'); n.textContent = 'Klasör seçimi bu ortamda kullanılamıyor.'; n.style.cssText = 'color:var(--kic-t,#9ab);font-size:12px;margin:2px'; kap.appendChild(n); return kap; }
     const dugme = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font:inherit;white-space:nowrap';
     const satir = (ad, tur) => {
       const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;padding:5px 2px';
       const yz = document.createElement('span'); yz.textContent = ad; yz.style.cssText = 'width:84px;flex:none';
-      const yol = document.createElement('span'); yol.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9ab;font-size:12px;direction:rtl;text-align:left';
+      const yol = document.createElement('span'); yol.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--kic-t,#9ab);font-size:12px;direction:rtl;text-align:left';
       const bdi = document.createElement('button'); bdi.textContent = 'Değiştir'; bdi.style.cssText = dugme;
       const bsf = document.createElement('button'); bsf.textContent = 'Sıfırla'; bsf.style.cssText = dugme + ';background:#3a3f44';
       const yaz = () => { try { const k = ipc.klasorAl()[tur]; yol.textContent = '‎' + k; yol.title = k; } catch (e) {} };
@@ -1769,7 +1804,7 @@
   function sohbetKisayollari() {
     const kap = document.createElement('div');
     const bas = document.createElement('div'); bas.textContent = 'Sohbet kısayolları'; bas.style.cssText = 'margin:14px 2px 4px;font-weight:bold';
-    const not = document.createElement('div'); not.textContent = 'Odadayken tuşa basınca mesaj otomatik gönderilir (sohbete yazarken çalışmaz).'; not.style.cssText = 'color:#9ab;font-size:12px;margin:0 2px 6px';
+    const not = document.createElement('div'); not.textContent = 'Odadayken tuşa basınca mesaj otomatik gönderilir (sohbete yazarken çalışmaz).'; not.style.cssText = 'color:var(--kic-t,#9ab);font-size:12px;margin:0 2px 6px';
     const liste = document.createElement('div');
     const ekle = document.createElement('button'); ekle.textContent = '+ Kısayol ekle';
     ekle.style.cssText = 'background:#244967;color:#fff;border:0;border-radius:4px;padding:5px 12px;cursor:pointer;font:inherit;margin:6px 2px';
@@ -1822,7 +1857,7 @@
   const otoHaber = () => { try { window.__kicIpc.otoRec(); } catch (e) {} };
   // Oda adı rec dosyasının adında kullanılır
   let odaSon = '';
-  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} if (ad) { try { window.__kicIpc.istNick(localStorage.getItem('player_name') || ''); } catch (e) {} } }   // odaya girince nick istatistik için bildirilir
+  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} }
   function odaAdiOku() {
     const el = $('[data-hook="room-name"]');
     if (el && el.textContent.trim()) odaAdiYaz(el.textContent.trim());
@@ -2705,7 +2740,7 @@
 
   // ---------- Haxball Settings penceresine "Client" sekmesi ----------
   function istemciIcerigi(taban) {          // taban: Haxball'ın kendi sekme çubuğu ve sekme butonu sınıfları (varsa aynısı kullanılır)
-    const kap = document.createElement('div');
+    const kap = document.createElement('div'); kap.className = 'kic-ayar';
     kap.style.cssText = 'padding:6px 4px;font-size:14px';
     // Haxball ayarları gibi alt kategoriler
     const KAT = [['genel', 'Genel'], ['input', 'Input'], ['video', 'Video'], ['gol', 'Gol'], ['tema', 'Tema'], ['detay', 'Detay']];
@@ -2772,25 +2807,13 @@
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
     satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
-    {
-      let ac = false;
-      const d = document.createElement('div'); d.style.cssText = 'padding:7px 2px;cursor:pointer;user-select:none';
-      const ust = document.createElement('div'); ust.style.cssText = 'display:flex;gap:10px;align-items:center';
-      const ik = document.createElement('span'); ik.style.cssText = 'width:16px;text-align:center'; ik.textContent = '✖';
-      const yz = document.createElement('span'); yz.textContent = 'Anonim kullanım istatistiği gönder';
-      const alt = document.createElement('div'); alt.textContent = 'Rastgele bir kimlik, nick ve sürüm numarası gönderilir. IP ya da oda bilgisi gönderilmez.'; alt.style.cssText = 'margin:2px 0 0 26px;font-size:12px;opacity:.6';
-      const ciz = () => { ik.textContent = ac ? '✔' : '✖'; };
-      try { window.__kicIpc.istAl().then(v => { ac = !!v; ciz(); }).catch(() => {}); } catch (e) {}
-      d.onclick = () => { ac = !ac; ciz(); try { window.__kicIpc.istYaz(ac); } catch (e) {} };
-      ust.append(ik, yz); d.append(ust, alt); bolum.detay.appendChild(d);
-    }
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());
     satir('Oyuncu halkasını gizle', () => halkaGizle, v => { halkaGizle = v; kaydetAyar('kic-halka', v); }, bolum.video);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.video);
     bolum.video.appendChild(klipKaliteAyari());
-    const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:#9ab';
+    const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:var(--kic-t,#9ab)';
     const renk = t => t[1] ? `hsl(${t[1][0]},${Math.max(t[1][1], 8)}%,${(t[2] && t[2].b) || (t[1][1] ? 38 : 30)}%)` : '#244967';
     const butonlar = [];
     const grup = (baslik, bas, son) => {
