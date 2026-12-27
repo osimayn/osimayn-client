@@ -2812,6 +2812,7 @@
     bolum.video.appendChild(cizgiAyari());
     satir('Oyuncu halkasını gizle', () => halkaGizle, v => { halkaGizle = v; kaydetAyar('kic-halka', v); }, bolum.video);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.video);
+    satir('Top kimden çıkıyor göstergesi (topun altında son dokunanı yazar)', () => { try { return localStorage.getItem('kic-topyazi') !== '0'; } catch (e) { return true; } }, v => { kaydetAyar('kic-topyazi', v); window.dispatchEvent(new Event('kic-topyazi')); }, bolum.video);
     bolum.video.appendChild(klipKaliteAyari());
     const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:var(--kic-t,#9ab)';
     const renk = t => t[1] ? `hsl(${t[1][0]},${Math.max(t[1][1], 8)}%,${(t[2] && t[2].b) || (t[1][1] ? 38 : 30)}%)` : '#244967';
