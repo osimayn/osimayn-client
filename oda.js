@@ -358,7 +358,7 @@
   const avatarTusu = () => ls('kic-numara-tus', 'KeyH');
   const tusAdi = k => k.replace(/^(Key|Digit)/, '');
   // oyunun ve client'ın kullandığı tuşlar seçilemez
-  const TUS_VARSAYILAN = { 'kic-numara-tus': 'KeyH', 'kic-rec-tus': 'KeyR', 'kic-klip-tus': 'KeyK', 'kic-makro-tus': '' };
+  const TUS_VARSAYILAN = { 'kic-numara-tus': 'KeyH', 'kic-rec-tus': 'KeyR', 'kic-klip-tus': 'KeyK', 'kic-zoom-kucult': 'KeyQ', 'kic-zoom-buyut': 'KeyE', 'kic-makro-tus': '' };
   const recTusu = () => ls('kic-rec-tus', 'KeyR');
   const klipTusu = () => ls('kic-klip-tus', 'KeyK');
   const DOLU_TUS = /^(Key[WASDXR]|Arrow\w+|Space|Enter|Tab|Digit[0-4]|(Control|Shift|Alt|Meta)(Left|Right)|Numpad0)$/;
@@ -1524,6 +1524,25 @@
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   })();
 
+  // Oyun zoomunu tuşla değiştirme (Q: küçült = daha geniş alan, E: büyüt). Tuşlar Client > Input'tan değiştirilir. Zamanlayıcı yok: sadece tuş olayı.
+  let zoomIsaretle = null;
+  function zoomDegistir(v) {
+    oyunZoom = kanvasZoom = Math.round(sinirla(v, 0.3, 3, 1) * 100) / 100;
+    try { localStorage.setItem('kic-oyun-zoom', String(oyunZoom)); } catch (e) {}
+    if (zoomIsaretle) { try { zoomIsaretle(); } catch (e) {} }
+    try { bildirim('Zoom ' + oyunZoom + 'x'); } catch (e) {}
+  }
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;   // yazarken çalışmasın
+    if (e.code === 'Digit0' || e.code === 'Numpad0') { e.preventDefault(); e.stopImmediatePropagation(); return; }              // 0 tuşu oyunun küçük kamerasını açmasın
+    const k = e.code === ls('kic-zoom-kucult', 'KeyQ') ? -1 : e.code === ls('kic-zoom-buyut', 'KeyE') ? 1 : 0;
+    if (!k || !odadaMi()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    zoomDegistir(kanvasZoom + k * 0.05);
+  }, true);
+
   function zoomChatAyarlari() {
     const kap = document.createElement('div');
     const baslik = y => { const d = document.createElement('div'); d.textContent = y; d.style.cssText = 'margin:14px 2px 6px;font-weight:bold'; return d; };
@@ -1542,6 +1561,7 @@
       oyunZoom = kanvasZoom = sinirla(v, 0.3, 3, 1); try { localStorage.setItem('kic-oyun-zoom', String(oyunZoom)); } catch (e) {}
       isaret(); zoomUygula();
     };
+    zoomIsaretle = () => { if (inp.isConnected) isaret(); };
     inp.onchange = () => ayarla(parseFloat(inp.value));
     for (const ad of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ad, e => e.stopPropagation());
     zs.appendChild(inp); isaret();
@@ -2803,6 +2823,8 @@
     bolum.input.appendChild(avatarSatiri());
     bolum.input.appendChild(tusSatiri('Rec (kayıt) tuşu', 'kic-rec-tus'));
     bolum.input.appendChild(tusSatiri('Klip tuşu', 'kic-klip-tus'));
+    bolum.input.appendChild(tusSatiri('Zoom küçült tuşu', 'kic-zoom-kucult'));
+    bolum.input.appendChild(tusSatiri('Zoom büyüt tuşu', 'kic-zoom-buyut'));
     bolum.input.appendChild(makroAyari());
     bolum.input.appendChild(sohbetKisayollari());
     bolum.genel.appendChild(dizilimAyari());
