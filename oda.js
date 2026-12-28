@@ -1526,6 +1526,7 @@
 
   // Oyun zoomunu tuşla değiştirme (Q: küçült = daha geniş alan, E: büyüt). Tuşlar Client > Input'tan değiştirilir. Zamanlayıcı yok: sadece tuş olayı.
   let zoomIsaretle = null;
+  const zoomAdim = () => { const v = parseFloat(ls('kic-zoom-adim', '0.05')); return v >= 0.01 && v <= 1 ? v : 0.05; };
   function zoomDegistir(v) {
     oyunZoom = kanvasZoom = Math.round(sinirla(v, 0.3, 3, 1) * 100) / 100;
     try { localStorage.setItem('kic-oyun-zoom', String(oyunZoom)); } catch (e) {}
@@ -1540,7 +1541,7 @@
     const k = e.code === ls('kic-zoom-kucult', 'KeyQ') ? -1 : e.code === ls('kic-zoom-buyut', 'KeyE') ? 1 : 0;
     if (!k || !odadaMi()) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    zoomDegistir(kanvasZoom + k * 0.05);
+    zoomDegistir(kanvasZoom + k * zoomAdim());
   }, true);
 
   function zoomChatAyarlari() {
@@ -1580,7 +1581,14 @@
     br.oninput = () => { try { localStorage.setItem('kic-chat-boy', br.value); } catch (e) {} chatBoyUygula(); boyYaz(); };
     boyYaz(); bs.append(br, by);
 
-    kap.append(baslik('Zoom'), zs, baslik('Chat yazı boyutu'), bs);
+    const ads = satir(), adi = document.createElement('input'), adn = document.createElement('span');
+    adi.type = 'number'; adi.min = 0.01; adi.max = 1; adi.step = 0.01; adi.value = zoomAdim();
+    adi.style.cssText = 'width:70px;background:#111518;color:#fff;border:1px solid #2d3a40;border-radius:4px;padding:4px;font:inherit';
+    adn.textContent = 'her basışta değişen miktar (varsayılan 0.05)'; adn.style.cssText = 'color:var(--kic-t,#9ab);font-size:12px';
+    adi.onchange = () => { const v = parseFloat(adi.value); const g = v >= 0.01 && v <= 1 ? v : 0.05; adi.value = g; try { localStorage.setItem('kic-zoom-adim', String(g)); } catch (e) {} };
+    for (const ad of ['keydown', 'keyup', 'keypress']) adi.addEventListener(ad, e => e.stopPropagation());
+    ads.append(adi, adn);
+    kap.append(baslik('Zoom'), zs, baslik('Zoom tuşu adımı (Q / E)'), ads, baslik('Chat yazı boyutu'), bs);
     return kap;
   }
 
