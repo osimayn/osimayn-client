@@ -933,11 +933,13 @@
   setInterval(() => { try { golDugmeleri(); pauseCiz(); } catch (e) {} }, 250);
   // Sekme kutucukları (+ 1 2 3): maçta skorbordun içinde, diğer ekranlarda üstte ortada
   let sekmeBilgi = null;
+  let sekmeKapRef = null;
   function sekmeKutulari() {
-    if (!sekmeBilgi || !document.body || !$('[class$="-view"]')) return;
+    if (!sekmeBilgi || !document.body) return;
+    if (!$('[class$="-view"]') && !(window !== window.top && window.innerWidth > 400 && window.innerHeight > 300)) return;   // oyun çerçevesinde arayüz çizilmeden de görünsün
     let kap = document.getElementById('kic-sekmeler');
     if (!kap) {
-      kap = document.createElement('div'); kap.id = 'kic-sekmeler';
+      kap = document.createElement('div'); kap.id = 'kic-sekmeler'; sekmeKapRef = kap;
       const { acik, aktif } = sekmeBilgi;
       const kutu = (yazi, secili, tikla, kapat) => {
         const b = document.createElement('button'); b.textContent = yazi;
@@ -963,9 +965,11 @@
       : 'left:50%;top:6px;transform:translateX(-50%)';
     if (kap.dataset.yer !== yer) { kap.dataset.yer = yer; kap.style.cssText = 'position:fixed;display:flex;gap:3px;z-index:2147483646;pointer-events:auto;' + yer; }
   }
-  const sekmeGuncelle = d => { sekmeBilgi = d; const k = document.getElementById('kic-sekmeler'); if (k) k.remove(); sekmeKutulari(); };
+  const sekmeGuncelle = d => { sekmeBilgi = d; const k = document.getElementById('kic-sekmeler'); if (k) k.remove(); sekmeKutulari(); };   // (kurulum gözlemcisi aşağıda)
   try { window.__kicIpc.sekmeDegisti(sekmeGuncelle); window.__kicIpc.sekmeAl().then(sekmeGuncelle).catch(() => {}); } catch (e) {}
   setInterval(() => { try { sekmeKutulari(); } catch (e) {} }, 250);
+  // Bilgi / gövde / arayüz gelir gelmez hemen kur (250 ms'lik döngüyü bekleme); Haxball gövdeyi temizlerse kutucuklar da hemen geri konur
+  { const mo = new MutationObserver(() => { try { if (!sekmeBilgi || !document.body) return; if (!sekmeKapRef) sekmeKutulari(); else if (sekmeKapRef.parentNode !== document.body) document.body.appendChild(sekmeKapRef); } catch (e) {} }); mo.observe(document, { childList: true, subtree: true }); }
   // Ayarlar vb. pencere açıkken gol okları ve sol üstteki Menü de ekranın geri kalanı gibi kararsın
   function karartUygula() {
     const kok = document.documentElement;
@@ -1193,10 +1197,11 @@
   let tipSon = null, tipAra = 0;
   function linkKutusu() {
     if (tipSon && tipSon.isConnected) return;               // kutu duruyorsa hiç tarama
+    const rl = $('.roomlist-view');
+    if (!rl) return;                                        // oda listesi yoksa (odadayken) hiç tarama: tek bir ucuz sorgu
     const simdi = performance.now();
-    if (simdi - tipAra < 2000) return; tipAra = simdi;       // yoksa 2 sn'de bir ara
-    if (!$('.roomlist-view')) return;                       // oda listesi yoksa tüm sayfayı tarama
-    const tip = $$('p,div,span').find(e => e.children.length === 0 && /^Tip:/i.test(e.textContent.trim()));
+    if (simdi - tipAra < 100) return; tipAra = simdi;        // liste açıkken ve kutu yokken 0.1 sn'de bir ara (sadece liste içinde)
+    const tip = $$('p,div,span', rl).find(e => e.children.length === 0 && /^Tip:/i.test(e.textContent.trim()));
     if (!tip || tip.dataset.kicLink) return;
     tip.dataset.kicLink = 1;
     tipSon = tip;
@@ -1226,7 +1231,7 @@
     abYaz();
     tip.append(ab, inp, btn);
   }
-  setInterval(linkKutusu, 700);
+  setInterval(linkKutusu, 100);
 
   // ---------- Temalar (menü renkleri) ----------
   const TEMALAR = [['Varsayılan', null], ['Koyu', [0, 0]], ['Kırmızı', [355, 60]], ['Yeşil', [135, 45]], ['Mavi', [215, 60]],
@@ -1240,7 +1245,9 @@
     ['Bakır', [20, 55], { d: 7, b: 21, hv: 29, ac: 56, bas: 10, k: 0.65 }], ['Amber', [38, 65], { d: 7, b: 20, hv: 28, ac: 55, bas: 10, k: 0.65 }],
     ['Mor Gece', [280, 42], { d: 7, b: 22, hv: 30, ac: 64, bas: 10, k: 0.65 }], ['Gül', [330, 45], { d: 7, b: 22, hv: 30, ac: 62, bas: 10, k: 0.65 }]];
   const KLASIK_TEMA = 10;               // ilk 10 tema klasik, sonrakiler koyu (kayıtlı tema numaraları değişmesin diye sona eklenir)
-  let temaNo = parseInt(ls('kic-tema', '0'), 10) || 0;
+  // Ayarı hiç kaydedilmemiş (yeni kurulum) client'ta açılacak tema; kullanıcı başka bir tane seçince o saklanır
+  const ILK_TEMA = 'Gece';
+  let temaNo = parseInt(ls('kic-tema', String(Math.max(0, TEMALAR.findIndex(t => t[0] === ILK_TEMA)))), 10) || 0;
   if (!TEMALAR[temaNo]) temaNo = 0;
   function temaUygula() {
     let st = document.getElementById('kic-tema');
@@ -1360,7 +1367,11 @@
     o.observe(document, { childList: true });
   }
   setInterval(() => { try { if (TEMALAR[temaNo] && TEMALAR[temaNo][1]) temaRenkle(); } catch (e) {} }, 2000);
-  const _head = setInterval(() => { if (document.head || document.documentElement) { try { temaUygula(); } catch (e) {} clearInterval(_head); } }, 200);
+  // Tema ilk anda uygulanır (sayaç yok): şimdi, sayfa kurulunca ve tam yüklenince; hazır duran öğeler 2 sn'lik turu beklemeden hemen boyanır
+  const temaIlk = () => { try { temaUygula(); if (TEMALAR[temaNo] && TEMALAR[temaNo][1]) temaRenkle(); } catch (e) {} };
+  temaIlk();
+  document.addEventListener('DOMContentLoaded', temaIlk, { once: true });
+  window.addEventListener('load', temaIlk, { once: true });
 
   // ---------- Oyun zoomu ve sohbet saydamlığı ----------
   const sinirla = (v, a, b, v0) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : v0;
@@ -2036,15 +2047,19 @@
   }, true);
 
   // ---------- Saha çizgisi kalınlığı ----------
-  // Haxball saha çizgilerini 3, top ve oyuncu kenarlarını 2 kalınlığında çizer: sadece 3'lükler inceltilir
+  // Haxball saha çizgilerini 3, top ve oyuncu (avatar) kenarlarını 2 kalınlığında çizer: ikisi de inceltilir
   let cizgiKalin = parseFloat(ls('kic-cizgi', '1'));
   if (!(cizgiKalin >= 0.1 && cizgiKalin <= 1)) cizgiKalin = 1;
+  window.kicCizgiK = cizgiKalin;      // script.js çizgi rengi kancası, inceltilmiş kalınlığı tanısın diye
+  let avKalin = parseFloat(ls('kic-cizgi-av', String(cizgiKalin)));      // avatar/top kenarı: ayrı ayar (ilk açılışta saha çizgisiyle aynı)
+  if (!(avKalin >= 0.1 && avKalin <= 1)) avKalin = 1;
   (function () {
     const P = CanvasRenderingContext2D.prototype, asil = P.stroke;
     P.stroke = function () {
-      if (cizgiKalin < 1 && this.lineWidth === 3 && this.canvas.isConnected && this.canvas.width > 300) {
-        this.lineWidth = 3 * cizgiKalin;
-        try { return asil.apply(this, arguments); } finally { this.lineWidth = 3; }
+      const lw = this.lineWidth, k = lw === 3 ? cizgiKalin : lw === 2 ? avKalin : 1;
+      if (k < 1 && this.canvas.isConnected && this.canvas.width > 300) {
+        this.lineWidth = lw * k;
+        try { return asil.apply(this, arguments); } finally { this.lineWidth = lw; }
       }
       return asil.apply(this, arguments);
     };
@@ -2067,13 +2082,20 @@
   })();
   function cizgiAyari() {
     const kap = document.createElement('div');
-    const bas = document.createElement('div'); bas.textContent = 'Saha çizgisi kalınlığı'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
+    const bas = document.createElement('div'); bas.textContent = 'Çizgi inceltme'; bas.style.cssText = 'margin:14px 2px 6px;font-weight:bold';
     const satir = document.createElement('div'); satir.style.cssText = 'display:flex;gap:6px;align-items:center;padding:2px';
     const r = document.createElement('input'), yz = document.createElement('span');
     r.type = 'range'; r.min = 0.1; r.max = 1; r.step = 0.05; r.value = cizgiKalin; r.style.flex = '1'; kicSl(r);
     const yaz = () => { yz.textContent = Math.round(cizgiKalin * 100) + '%'; };
-    r.oninput = () => { cizgiKalin = parseFloat(r.value); try { localStorage.setItem('kic-cizgi', cizgiKalin); } catch (e) {} yaz(); };
+    r.oninput = () => { cizgiKalin = parseFloat(r.value); window.kicCizgiK = cizgiKalin; try { localStorage.setItem('kic-cizgi', cizgiKalin); } catch (e) {} yaz(); };
     yaz(); satir.append(r, yz); kap.append(bas, satir);
+    const bas2 = document.createElement('div'); bas2.textContent = 'Avatar kenarı inceltme'; bas2.style.cssText = 'margin:10px 2px 6px;font-weight:bold';
+    const satir2 = document.createElement('div'); satir2.style.cssText = 'display:flex;gap:6px;align-items:center;padding:2px';
+    const r2 = document.createElement('input'), yz2 = document.createElement('span');
+    r2.type = 'range'; r2.min = 0.1; r2.max = 1; r2.step = 0.05; r2.value = avKalin; r2.style.flex = '1'; kicSl(r2);
+    const yaz2 = () => { yz2.textContent = Math.round(avKalin * 100) + '%'; };
+    r2.oninput = () => { avKalin = parseFloat(r2.value); try { localStorage.setItem('kic-cizgi-av', avKalin); } catch (e) {} yaz2(); };
+    yaz2(); satir2.append(r2, yz2); kap.append(bas2, satir2);
     return kap;
   }
 
@@ -2812,7 +2834,7 @@
     bolum.video.appendChild(cizgiAyari());
     satir('Oyuncu halkasını gizle', () => halkaGizle, v => { halkaGizle = v; kaydetAyar('kic-halka', v); }, bolum.video);
     satir('Oyun durunca ekran solmasın', () => { try { return localStorage.getItem('kic-solma') === '1'; } catch (e) { return false; } }, v => { kaydetAyar('kic-solma', v); window.dispatchEvent(new Event('kic-avatar')); }, bolum.video);
-    satir('Top kimden çıkıyor göstergesi (topun altında son dokunanı yazar)', () => { try { return localStorage.getItem('kic-topyazi') !== '0'; } catch (e) { return true; } }, v => { kaydetAyar('kic-topyazi', v); window.dispatchEvent(new Event('kic-topyazi')); }, bolum.video);
+    satir('Top kimden çıkıyor göstergesi', () => { try { return localStorage.getItem('kic-topyazi') !== '0'; } catch (e) { return true; } }, v => { kaydetAyar('kic-topyazi', v); window.dispatchEvent(new Event('kic-topyazi')); }, bolum.video);
     bolum.video.appendChild(klipKaliteAyari());
     const ad = document.createElement('div'); ad.style.cssText = 'margin:8px 2px;color:var(--kic-t,#9ab)';
     const renk = t => t[1] ? `hsl(${t[1][0]},${Math.max(t[1][1], 8)}%,${(t[2] && t[2].b) || (t[1][1] ? 38 : 30)}%)` : '#244967';
@@ -3211,8 +3233,11 @@
   // /store komutu Haxball'un kendi komutudur, yalnızca sende çalışır, odaya mesaj gitmez
   const otoStoreAcik = () => ls('kic-otostore', '0') === '1';
   let storeGizle = 0, storeOda = null; let storeGorulen; try { storeGorulen = new Set(JSON.parse(localStorage.getItem('kic-storeh') || '[]')); } catch (e) { storeGorulen = new Set(); }
+  let storeSon = 0, storeOdaSon = 0;
   function storeGonder() {
     if (!otoStoreAcik()) return;
+    if (Date.now() - storeSon < 8000) return;      // arka arkaya tekrar gönderme
+    storeSon = Date.now();
     storeGizle = Date.now() + 3000;
     sohbeteYaz('/store');
   }
@@ -3221,7 +3246,13 @@
       if (!otoStoreAcik()) return;
       const log = $('.chatbox-view [data-hook="log"]') || $('[data-hook="log"]'); if (!log) { storeOda = null; return; }
       const satirlarP = log.querySelectorAll('p');
-      if (storeOda !== log) { storeOda = log; for (const p of satirlarP) p.dataset.kicSt = 1; setTimeout(storeGonder, 3000); return; }      // yeni oda: bir kez dene
+      if (storeOda !== log) {
+        storeOda = log;
+        let sonH = null; for (const p of satirlarP) { p.dataset.kicSt = 1; const mm = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(p.textContent.trim()); if (mm) sonH = mm[2]; }
+        // sohbet kutusu yeniden kurulunca (oyuna girip çıkma vb.) aynı harita tekrar kaydedilmesin: 3 dk içinde ya da son harita zaten kayıtlıysa atla
+        if (Date.now() - storeOdaSon > 180000 && !(sonH && storeGorulen.has(sonH))) { storeOdaSon = Date.now(); setTimeout(storeGonder, 3000); }
+        return;
+      }      // yeni oda: bir kez dene
       for (const p of satirlarP) {
         if (p.dataset.kicSt) {
           if (storeGizle > Date.now() && /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/.test(p.textContent.trim())) p.style.display = 'none';

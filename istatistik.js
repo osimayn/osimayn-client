@@ -247,7 +247,15 @@ function panelKur(hesapla) {
     const r = 6 + o.gol * 1.3 + o.asist * 0.9 + o.isabet * 0.15 + o.kurtaris * 0.4 + Math.min(o.pas, 25) * 0.04 - o.kk * 1.2 + (ben > rakip ? 0.3 : ben < rakip ? -0.3 : 0);
     return Math.round(Math.max(3, Math.min(10, r)) * 10) / 10;
   };
-  const reytRenk = r => r >= 8 ? '#3ddc84' : r >= 7 ? '#9be15d' : r >= 6 ? '#ffd45e' : '#ff7a6b';
+  // Reyting renk skalası (3 kırmızı → 6 turuncu → 6.5 sarı → 7 yeşil → 8 turkuaz → 9-10 mavi); ara değerler karıştırılır
+  const REY_DURAK = [[3, '#dd0b00'], [5, '#dd0b00'], [6, '#ee8200'], [6.5, '#dcae00'], [7, '#00c628'], [8, '#00b0c8'], [9, '#3350ff'], [10, '#3350ff']];
+  const reytRenk = r => {
+    const D = REY_DURAK; if (r <= D[0][0]) return D[0][1]; if (r >= D[D.length - 1][0]) return D[D.length - 1][1];
+    let i = 1; while (D[i][0] < r) i++;
+    const [r0, c0] = D[i - 1], [r1, c1] = D[i], t = (r - r0) / (r1 - r0), h = x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16));
+    const a = h(c0), b = h(c1);
+    return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
   function reytCiz(m) {
     const T = [1, 2].map(t => Object.values(m.oyuncular).filter(o => o.takim === t).map(o => ({ o, r: reyting(o, m) })).sort((a, b) => b.r - a.r)), enCok = Math.max(T[0].length, T[1].length, 1);
     const tabloY = 150, boy = tabloY + 30 + enCok * 30 + 64;
@@ -290,7 +298,7 @@ function panelKur(hesapla) {
         yaz((mvp ? '★ ' : '') + o.ad, x0 + 10, y, mvp ? '#ffd45e' : '#e8eef1', 14, 'left', mvp ? 700 : 500, 132);
         [o.gol, o.asist, o.isabet, o.kurtaris, o.kk].forEach((v, j) => yaz(v, x0 + SUT[j][1], y, v ? '#e8eef1' : '#5d6b73', 14, 'center'));
         c.fillStyle = reytRenk(r); yuvarla(x0 + tw - 52, y - 11, 40, 22, 6); c.fill();
-        yaz(r.toFixed(1), x0 + tw - 32, y + 1, '#10171a', 14, 'center', 800);
+        yaz(r.toFixed(1), x0 + tw - 32, y + 1, '#ffffff', 14, 'center', 800);
       });
     });
     yaz(`${KT('En uzun pas serisi: ')} Red ${m.seri[0]}  •  Blue ${m.seri[1]}`, orta, boy - 34, '#9fb0b9', 13, 'center', 600);
