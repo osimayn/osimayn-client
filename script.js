@@ -702,6 +702,7 @@
       }
     };
     Object.defineProperty(r, 'Qr', { configurable: true, writable: true, value: function (t) {
+      if (!(t >= 0)) return;                                  // çubuğun solundan (negatif süre) gelen istek yok sayılır: replay baştan başlamasın
       this.Pd = t;
       if (t < this.Ub && !(calisiyor && geriYukle(t))) Ji0.call(this);
     } });

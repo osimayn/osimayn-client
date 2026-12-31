@@ -912,7 +912,41 @@
       b.style.left = Math.round(r.left + r.width / 2 - 12) + 'px';
       b.style.top = Math.round(r.top - 26) + 'px';
     });
+    golBoyutIzle(bar);
   }
+  // Kamera / oyuncu değişince çubuğun boyutu ya da yeri değişir: oklar 0,25 sn'lik turu beklemeden, ekrana çizilmeden hemen yeniden yerleştirilir
+  const golRO = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { try { golYerle(); } catch (e) {} }) : null;
+  const golROgorulen = new WeakSet();
+  function golBoyutIzle(bar) {
+    if (!golRO) return;
+    const ctrl = bar.closest('.replay-controls-view') || bar.parentElement; if (!ctrl) return;
+    for (const el of [ctrl, bar, ...ctrl.querySelectorAll('*')]) if (!golROgorulen.has(el)) { golROgorulen.add(el); golRO.observe(el); }
+  }
+  function golYerle() {
+    if (!golKap || golKap.style.display === 'none') return;
+    const bar = $('.replay-controls-view [data-hook="timebar"]'); if (!bar) return;
+    const ms = $$('.marker', bar);
+    ms.forEach((m, i) => {
+      const b = golKap.children[i]; if (!b) return;
+      const r = m.getBoundingClientRect();
+      b.style.left = Math.round(r.left + r.width / 2 - 12) + 'px';
+      b.style.top = Math.round(r.top - 26) + 'px';
+    });
+  }
+  window.addEventListener('resize', () => { try { golYerle(); } catch (e) {} });
+  // Çubuğun solunda Haxball'un süre balonu negatif süre gösterir ("-1:-56"): o sırada balon gizlenir, çubuğa dönünce geri gelir
+  const NEG_SURE = /^\s*-?\d+:-\d+\s*$/;
+  new MutationObserver(ml => {
+    try {
+      if (!$('.replay-controls-view')) return;
+      for (const m of ml) {
+        const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        if (!el || el.children.length || el.closest('#kic-gol-bal, #kic-gol-kap')) continue;
+        if (NEG_SURE.test(el.textContent)) { el.style.visibility = 'hidden'; el.dataset.kicNeg = '1'; }
+        else if (el.dataset.kicNeg) { el.style.visibility = ''; delete el.dataset.kicNeg; }
+      }
+    } catch (e) {}
+  }).observe(document, { childList: true, characterData: true, subtree: true });
   // Replay çubuğunda duraklatılan (P) yerler: başı ve sonu sarı çizgi, arası sarımsı
   let pCizilen = null;
   function pauseCiz() {
@@ -1000,7 +1034,7 @@
   // Leave'e basılınca ya da replay ekranı kalkınca gol okları hemen silinir
   window.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.replay-controls-view button');
-    if (b && b.textContent.trim().toLowerCase() === 'leave') { golCikti = Date.now() + 1500; if (golKap) golKap.style.display = 'none'; }
+    if (b && (b.dataset.hook === 'leave' || b.textContent.trim().toLowerCase() === 'leave')) { golCikti = Date.now() + 1500; replayCikis(); }
   }, true);
   // Gol okları: çubukta gol işaretleri belirir belirmez (0,25 sn'lik zamanlayıcıyı beklemeden) oluşturulur
   function golHizli() {
@@ -3188,7 +3222,7 @@
       b.append(ol, sl); try { kicSl(sl); } catch (e) {}
       dug('↶', 'Son çizimi geri al (Ctrl+Z)', () => { cz.sekiller.pop(); czCiz(); });
       dug('🗑', 'Hepsini sil', () => { czYaziBitir(false); cz.sekiller = []; cz.anlik = null; czCiz(); });
-      dug('✖ Kapat', 'Çizim aracını kapat (çizimler kalır)', czKapat);
+      dug('✖ Kapat', 'Çizim aracını kapat (çizimler silinir)', czKapat);
       aracSec(cz.arac); renkSec(cz.renk);
       document.body.appendChild(b);
     }
@@ -3196,18 +3230,25 @@
     czYerles(); czDugmeYaz();
   }
   function czKapat() {
-    czYaziBitir(true);
-    cz.acik = false; cz.anlik = null;
+    czYaziBitir(false);
+    cz.acik = false; cz.anlik = null; cz.sekiller = [];       // kapatınca çizimler de silinir
     if (cz.bar) cz.bar.style.display = 'none';
-    if (cz.cv) cz.cv.style.pointerEvents = 'none';     // çizimler ekranda kalır, tıklamalar oyuna geçer
+    if (cz.cv) { czCiz(); cz.cv.style.pointerEvents = 'none'; cz.cv.style.display = 'none'; }
     czDugmeYaz();
   }
+  // Replay'den çıkınca (Leave) çizim katmanı, araç çubuğu ve gol okları 0,6 sn'lik turu beklemeden hemen kalkar
+  function czTemizle() {
+    if (!cz.cv && !cz.bar) return;
+    czYaziBitir(false); cz.sekiller = []; cz.anlik = null; cz.acik = false;
+    if (cz.cv) cz.cv.remove(); if (cz.bar) cz.bar.remove(); cz.cv = cz.bar = cz.btn = null;
+  }
+  function replayCikis() { try { czTemizle(); } catch (e) {} try { if (golKap) golKap.style.display = 'none'; golBalonGizle(); } catch (e) {} }
   function czDugmeYaz() { if (cz.btn) { cz.btn.textContent = '✏️ Çiz'; cz.btn.style.outline = cz.acik ? '2px solid #fff' : ''; } }
   const czDongu = () => {
     try {
       const ctrl = $('.replay-controls-view');
       if (!ctrl) {                                   // replay bitti: her şeyi temizle
-        if (cz.cv || cz.bar) { czYaziBitir(false); cz.sekiller = []; cz.anlik = null; cz.acik = false; if (cz.cv) cz.cv.remove(); if (cz.bar) cz.bar.remove(); cz.cv = cz.bar = cz.btn = null; }
+        czTemizle();
         return;
       }
       const yer = $('[data-hook="leave"]', ctrl); if (!yer) return;
@@ -3222,7 +3263,8 @@
   };
   setInterval(czDongu, 600);
   new MutationObserver(() => {                       // çubuk ekrana girdiği anda düğme de eklenir (sonradan belirmesin)
-    if ((!cz.btn || !cz.btn.isConnected) && $('.replay-controls-view')) czDongu();
+    if (!$('.replay-controls-view')) { if (cz.cv || cz.bar || (golKap && golKap.style.display !== 'none')) replayCikis(); return; }   // replay kalktığı anda her şey temizlenir
+    if (!cz.btn || !cz.btn.isConnected) czDongu();
   }).observe(document, { childList: true, subtree: true });
   window.addEventListener('resize', () => { try { czYerles(); } catch (e) {} });
 
