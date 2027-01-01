@@ -257,7 +257,7 @@
   }
 
   P.fillRect = function (x, y, w, h) {
-    if (kancaKapali) return orj.fillRect.apply(this, arguments);
+    if (kancaKapali || this.canvas.kicYok) return orj.fillRect.apply(this, arguments);
     const c = this.canvas;
     if (!boyaniyor && kitMi(c)) kitKaydi(c).cizgiler.push(String(this.fillStyle));
     // Ekranın tamamını kaplayan düz renk = sahanın dış zemini (arka planı olmayan haritalarda tüm zemin)
@@ -914,7 +914,7 @@
   }
 
   P.fill = function () {
-    if (kancaKapali) return orj.fill.apply(this, arguments);
+    if (kancaKapali || this.canvas.kicYok) return orj.fill.apply(this, arguments);        // kicYok: istatistik penceresinin tuvalleri, oyun gibi işlenmez (turuncu top boyası vb.)
     const fs = this.fillStyle;
     if (typeof fs === 'object' && fs && this.canvas.isConnected) {
       if (ayar.saha !== 'yok' && zeminDesen.has(fs)) return zeminCiz(this, arguments);

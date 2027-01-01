@@ -2079,9 +2079,10 @@
       if (!document.querySelector('[class*="-view"]')) return;               // ana sayfa çerçevesi: bildirimi sadece oyun çerçevesi gösterir
       if (b.ad === sonIndi && Date.now() - sonIndiT < 4000) return;          // aynı dosya için ikinci haber
       sonIndi = b.ad; sonIndiT = Date.now();
-      bildirim(b.ok ? `✔ Rec kaydedildi: ${b.ad} (${b.kb} KB)` : '✖ Rec kaydedilemedi');
+      const resim = /\.png$/i.test(b.ad || '');                              // stats haritası indirmesi de aynı kanaldan haber verir
+      bildirim(b.ok ? `✔ ${resim ? 'Resim' : 'Rec'} kaydedildi: ${b.ad} (${b.kb} KB)` : `✖ ${resim ? 'Resim' : 'Rec'} kaydedilemedi`);
       const d = $('[data-hook="replay"]');
-      if (d && b.ok && b.oto) { d.textContent = '✔ Otomatik kaydedildi'; d.disabled = true; }
+      if (d && b.ok && b.oto && !resim) { d.textContent = '✔ Otomatik kaydedildi'; d.disabled = true; }
     });
   } catch (e) {}
 
