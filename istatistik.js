@@ -558,20 +558,30 @@ function panelKur(hesapla) {
   function pozCiz(m) {
     const sP = secKaldir ? null : secili;                       // seçim kaldırıldıysa hiçbir oyuncu seçili değil
     const { liste: tumListe } = ortaListe(m, false), liste = tumListe.filter(p => takimGor[p.o.takim - 1]);
-    const px = 20, pw = GEN - 40, ph = Math.round(Math.max(200, Math.min(520, pw * m.sinir.h / m.sinir.w))), py = 64, ek = 46, boy = py + ph + 30 + ek;       // alt şerit (en güçlü bağlantılar) için yer hep ayrılır: Pas bağlantıları açılıp kapanınca boyut/ölçek değişmesin
-    const olcek = olcekAl(GEN, boy);
+    // Doğal boyut (ölçüm için): alt şerit (en güçlü bağlantılar) için yer hep ayrılır, Pas bağlantıları açılıp kapanınca boyut/ölçek değişmesin
+    const asp = m.sinir.h / m.sinir.w, phN = Math.round(Math.max(200, Math.min(520, (GEN - 40) * asp))), boyN = 64 + phN + 30 + 46;
+    const olcek = olcekAl(GEN, boyN);
+    // Pencere kutusu belliyse tuval kutuyu tamamen doldurur: arka plan her yere uzar, saha mümkün olduğu kadar büyür ve ortalanır
+    const LW = Math.max(GEN, kutuBoyut ? Math.floor(kutuBoyut.w / olcek) : GEN), LH = Math.max(boyN, kutuBoyut ? Math.floor(kutuBoyut.h / olcek) : boyN);
+    let pw = GEN - 40, ph = phN, py = 64;
+    if (kutuBoyut) {
+      const ah = LH - 60 - 42 - 14;                                                   // üstte başlık, altta bağlantı şeridi için ayrılan yer çıkarıldıktan sonra kalan
+      pw = Math.max(200, Math.min(LW - 40, Math.floor(ah / asp))); ph = Math.round(pw * asp); py = Math.round(60 + Math.max(0, (ah - ph) / 2));
+    }
+    const px = Math.round((LW - pw) / 2);
     sonOlcek = olcek; basliklar = []; satirlar = []; hedefler = []; hedefler = [];
-    const k = 2 * olcek; tuval.width = Math.round(GEN * k); tuval.height = Math.round(boy * k); tuval.style.width = Math.round(GEN * olcek) + 'px';
+    const k = 2 * olcek; tuval.width = Math.round(LW * k); tuval.height = Math.round(LH * k); tuval.style.width = Math.round(LW * olcek) + 'px';
     const c = tuval.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
-    const zem = c.createLinearGradient(0, 0, 0, boy); zem.addColorStop(0, '#222c33'); zem.addColorStop(1, '#151b1f');
-    c.fillStyle = zem; c.fillRect(0, 0, GEN, boy); c.textBaseline = 'middle';
+    const zem = c.createLinearGradient(0, 0, 0, LH); zem.addColorStop(0, '#222c33'); zem.addColorStop(1, '#151b1f');
+    c.fillStyle = zem; c.fillRect(0, 0, LW, LH); c.textBaseline = 'middle';
     const yaz = (t, x, y, renk, boyut, hiza, kalin) => { c.font = `${kalin || 500} ${boyut}px "Open Sans",Arial,sans-serif`; c.fillStyle = renk; c.textAlign = hiza || 'left'; c.fillText(t, x, y); };
-    yaz(KT('Ortalama pozisyon'), 22, 28, '#e8eef1', 20, 'left', 800);
-    yaz(`${m.saha}  •  ${KT('maç boyunca ortalama konum')}`, 22, 49, '#8d9ca5', 11, 'left', 500);
+    const hx = Math.max(22, px);                                  // başlık ve düğmeler sahanın sol/sağ kenarına hizalı
+    yaz(KT('Ortalama pozisyon'), hx, 28, '#e8eef1', 20, 'left', 800);
+    yaz(`${m.saha}  •  ${KT('maç boyunca ortalama konum')}`, hx, 49, '#8d9ca5', 11, 'left', 500);
     // sağ üstte: RED / BLUE düğmeleri. Birine basınca sadece o takım görünür, tekrar basınca ikisi de görünür.
     const cw = 80;
     [1, 0].forEach((t, q) => {
-      const cx0 = GEN - 20 - cw - q * (cw + 8), acik = takimGor[t], tek = takimGor[0] !== takimGor[1] && acik;
+      const cx0 = Math.max(px + pw, 22 + 168) - cw - q * (cw + 8), acik = takimGor[t], tek = takimGor[0] !== takimGor[1] && acik;
       c.fillStyle = acik ? RENK[t] + (tek ? 'ff' : '55') : 'rgba(255,255,255,.07)'; c.beginPath(); c.roundRect(cx0, 16, cw, 28, 14); c.fill();
       c.strokeStyle = acik ? RENK[t] : 'rgba(255,255,255,.1)'; c.lineWidth = 1.2; c.stroke();
       c.fillStyle = acik ? '#fdfdfd' : RENK[t] + '99'; c.beginPath(); DAIRE(c, cx0 + 17, 30, 4); c.fill();   // #fff değil: top rengiyle karışıp turuncuya boyanıyordu
@@ -579,7 +589,7 @@ function panelKur(hesapla) {
       hedefler.push({ x: cx0 + cw / 2, y: 29, w: cw, hh: 26, fn: () => { takimGor = takimGor[0] && takimGor[1] ? (t ? [false, true] : [true, false]) : (takimGor[t] && !takimGor[1 - t] ? [true, true] : (t ? [false, true] : [true, false])); } });
     });
     {   // Pas bağlantıları aç/kapat (RED/BLUE düğmelerinin solunda)
-      const bw2 = 150, bx2 = GEN - 188 - 10 - bw2;
+      const bw2 = 150, bx2 = Math.max(px + pw, 22 + 168) - 168 - 10 - bw2;
       c.fillStyle = pasBagAc ? '#ffd45e' : 'rgba(255,255,255,.07)'; c.beginPath(); c.roundRect(bx2, 16, bw2, 28, 14); c.fill(); if (!pasBagAc) { c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 1.2; c.stroke(); }
       yaz(KT('Pas bağlantıları'), bx2 + bw2 / 2, 30, pasBagAc ? '#1a2125' : '#9fb0b8', 12, 'center', 800);
       hedefler.push({ x: bx2 + bw2 / 2, y: 29, w: bw2, hh: 26, fn: () => { pasBagAc = !pasBagAc; } });
@@ -661,10 +671,10 @@ function panelKur(hesapla) {
     c.globalAlpha = 1;
     c.restore();
     c.strokeStyle = 'rgba(255,255,255,.09)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(px, py, pw, ph, 12); c.stroke();      // saha çerçevesi
-    if (!pasBagAc) yaz(KT('Daire: oyuncunun maç boyunca ortalama konumu  •  oyuncuya basınca seçilir'), GEN / 2, py + ph + 18, '#728089', 11, 'center', 500);
+    if (!pasBagAc) yaz(KT('Daire: oyuncunun maç boyunca ortalama konumu  •  oyuncuya basınca seçilir'), LW / 2, py + ph + 18, '#728089', 11, 'center', 500);
     if (pasBagAc) {
       const cy = py + ph + 28;
-      if (!enGuclu.length) yaz(KT('Bu maç için pas bağlantısı verisi yok (maçı bu sürümle yeniden izle).'), GEN / 2, cy, '#9fb0b8', 12, 'center');
+      if (!enGuclu.length) yaz(KT('Bu maç için pas bağlantısı verisi yok (maçı bu sürümle yeniden izle).'), LW / 2, cy, '#9fb0b8', 12, 'center');
       else {
         c.font = '700 12px "Open Sans",Arial,sans-serif'; c.textAlign = 'left'; let cx = px;
         yaz(KT('En güçlü bağlantılar'), cx, cy, '#9fb0b8', 11, 'left', 700); c.font = '700 11px "Open Sans",Arial,sans-serif'; cx += c.measureText(KT('En güçlü bağlantılar')).width + 14;

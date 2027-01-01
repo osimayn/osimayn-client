@@ -1366,6 +1366,7 @@
     for (const el of (kok.nodeType === 1 && kok.matches(TEMA_SEC) ? [kok, ...liste] : liste)) {
       if (ATLA.test(el.tagName) || el.type === 'color' || el.type === 'range' || el.type === 'checkbox') continue;
       if (el.dataset.kicSade) continue;
+      if (el.classList.contains('elem') || el.closest('.pick-stadium-view [data-hook="list"]')) { if (el.style.backgroundColor) el.style.removeProperty('background-color'); continue; }   // harita listesi satırları: üstüne gelince çıkan renk kalıcı olmasın
       if (el.tagName === 'BUTTON' && !el.matches(KORU)) continue;      // butonlar sadece CSS kuralıyla boyanır (açık / kapalı hâli kendiliğinden değişir)
       if (el.dataset.kicO === undefined) {
         if (el.style.backgroundColor || (el.tagName === 'BUTTON' ? el.matches(KORU) : el.closest(KORU))) { el.dataset.kicO = ''; continue; }
@@ -1465,6 +1466,7 @@
     document.body.appendChild(d); setTimeout(() => d.remove(), 750);
   };
   document.addEventListener('click', e => {
+    if (window.__kicSessiz) return;                      // Discord için sessiz link okuması: panoya yazma, yazı çıkarma
     const b = e.target.closest && e.target.closest('button');
     if (!b || !(b.dataset.hook === 'link-btn' || /^\s*(copy link|link)\s*$/i.test(b.textContent))) return;
     const r = b.getBoundingClientRect();
@@ -1955,7 +1957,52 @@
   const otoHaber = () => { try { window.__kicIpc.otoRec(); } catch (e) {} };
   // Oda adı rec dosyasının adında kullanılır
   let odaSon = '';
-  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} }
+  function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} odaLinkiPlanla(ad); }
+  // Discord "Odaya Katıl" düğmesi için oda linki: odaya girince bir kez, pencere hiç görünmeden okunur (panoya yazılmaz)
+  const linkBtnBul = () => $('[data-hook="link-btn"]') || $$('button').find(b => /^\s*(copy link|link)\s*$/i.test(b.textContent));
+  function odaLinkiSessiz() {
+    return new Promise(res => {
+      let m = null, b = linkBtnBul();
+      if (!b) { m = menuBul(); if (m) { m.click(); b = linkBtnBul(); } }
+      if (!b) { if (m) m.click(); return res(''); }
+      const bul = () => $$('.dialog').find(p => p.querySelector('input') && $$('button', p).some(x => /copy to clipboard/i.test(x.textContent) || x.dataset.hook === 'copy'));
+      let hedef = null, onceki = '', bitti = false, t = 0, mo = null;
+      const kapatBtn = p => $$('button', p).find(x => x.dataset.hook === 'close' || /^\s*close\s*$/i.test(x.textContent));
+      const bitir = link => {
+        if (bitti) return; bitti = true; clearTimeout(t); if (mo) mo.disconnect();
+        const p = bul(); if (p) { const k = kapatBtn(p); if (k) k.click(); }
+        if (hedef) { const h = hedef; setTimeout(() => { h.style.visibility = onceki; }, 100); }
+        window.__kicSessiz = false;
+        if (m) m.click();
+        res(link || '');
+      };
+      const kontrol = () => {
+        const p = bul(); if (!p || bitti) return;
+        if (!hedef) { const ust = p.parentElement; hedef = ust && ust !== document.body && ust.children.length === 1 ? ust : p; onceki = hedef.style.visibility; hedef.style.visibility = 'hidden'; }
+        const inp = p.querySelector('input');
+        if (inp && /haxball\.com\/play\?c=/.test(inp.value)) bitir(inp.value.trim());
+      };
+      mo = new MutationObserver(kontrol); mo.observe(document.body, { childList: true, subtree: true });
+      t = setTimeout(() => bitir(''), 2500);
+      window.__kicSessiz = true;
+      try { b.click(); } catch (e) { bitir(''); return; }
+      kontrol();
+    });
+  }
+  let linkZaman = 0;
+  function odaLinkiPlanla(ad) {
+    clearTimeout(linkZaman);
+    if (!ad) { try { window.__kicIpc.odaLink(''); } catch (e) {} return; }
+    let deneme = 0;
+    const dene = async () => {
+      if (odaSon !== ad) return;
+      let link = ''; try { link = await odaLinkiSessiz(); } catch (e) {}
+      if (odaSon !== ad) return;
+      if (link) { try { window.__kicIpc.odaLink(link); } catch (e) {} }
+      else if (++deneme < 4) linkZaman = setTimeout(dene, 4000);
+    };
+    linkZaman = setTimeout(dene, 1500);
+  }
   function odaAdiOku() {
     const el = $('[data-hook="room-name"]');
     if (el && el.textContent.trim()) odaAdiYaz(el.textContent.trim());
@@ -2079,10 +2126,12 @@
       if (!document.querySelector('[class*="-view"]')) return;               // ana sayfa çerçevesi: bildirimi sadece oyun çerçevesi gösterir
       if (b.ad === sonIndi && Date.now() - sonIndiT < 4000) return;          // aynı dosya için ikinci haber
       sonIndi = b.ad; sonIndiT = Date.now();
+      const harita = !!b.harita || /\.hbs$/i.test(b.ad || '');                // dışa aktarılan harita (.hbs)
       const resim = /\.png$/i.test(b.ad || '');                              // stats haritası indirmesi de aynı kanaldan haber verir
-      bildirim(b.ok ? `✔ ${resim ? 'Resim' : 'Rec'} kaydedildi: ${b.ad} (${b.kb} KB)` : `✖ ${resim ? 'Resim' : 'Rec'} kaydedilemedi`);
+      const tur = harita ? 'Harita' : resim ? 'Resim' : 'Rec';
+      bildirim(b.ok ? `✔ ${tur} kaydedildi: ${b.ad} (${b.kb} KB)` : `✖ ${tur} kaydedilemedi`);
       const d = $('[data-hook="replay"]');
-      if (d && b.ok && b.oto && !resim) { d.textContent = '✔ Otomatik kaydedildi'; d.disabled = true; }
+      if (d && b.ok && b.oto && !resim && !harita) { d.textContent = '✔ Otomatik kaydedildi'; d.disabled = true; }
     });
   } catch (e) {}
 
@@ -2925,8 +2974,12 @@
     };
     kaydirSatir('Avatar opaklığı', 'kic-av-opak', 10, 100, 100);
     kaydirSatir('Avatar boyutu', 'kic-av-boyut', 50, 200, 100);
-    satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => kaydetAyar('kic-otostore', v), bolum.detay);
+    satir('Oto store: yüklenen haritaları otomatik kaydet (/store)', () => ls('kic-otostore', '0') === '1', v => { kaydetAyar('kic-otostore', v); try { window.__kicStoreAyar(!!v); } catch (e) {} }, bolum.detay);
     satir('Otomatik güncelleme', () => { try { return window.__kicIpc.guncelAl(); } catch (e) { return false; } }, v => { try { window.__kicIpc.guncelYaz(v); } catch (e) {} }, bolum.detay);
+    satir('Discord durumu göster', () => { try { return window.__kicIpc.dcAl()['rpc'] !== false; } catch (e) { return true; } }, v => { try { window.__kicIpc.dcYaz('rpc', v); } catch (e) {} }, bolum.detay);
+    satir('Discord oda adını göster', () => { try { return window.__kicIpc.dcAl()['oda'] !== false; } catch (e) { return true; } }, v => { try { window.__kicIpc.dcYaz('oda', v); } catch (e) {} }, bolum.detay);
+    satir('Discord Odaya Katıl düğmesi', () => { try { return window.__kicIpc.dcAl()['link'] !== false; } catch (e) { return true; } }, v => { try { window.__kicIpc.dcYaz('link', v); } catch (e) {} }, bolum.detay);
+
     bolum.video.appendChild(gorusSatiri());
     bolum.video.appendChild(gorusHaricAyari());
     bolum.video.appendChild(cizgiAyari());
@@ -3315,11 +3368,12 @@
   }, true);
 
   // ---------- Harita seçme penceresinde arama ----------
-  setInterval(() => {
+  function haritaAraKur() {
     try {
       const d = $('.pick-stadium-view');
-      if (!d || d.dataset.kicAra) return; d.dataset.kicAra = 1;
+      if (!d || d.dataset.kicAra) return;
       const liste = d.querySelector('[data-hook="list"]'), baslik = d.querySelector('h1'); if (!liste || !baslik) return;
+      d.dataset.kicAra = 1;
       const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Harita ara...'; inp.spellcheck = false; inp.autocomplete = 'off';
       inp.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 8px;background:rgba(0,0,0,.35);color:#fff;border:1px solid #fff3;border-radius:4px;padding:6px 8px;font:14px "Open Sans",Arial,sans-serif';
       const say = document.createElement('div'); say.style.cssText = 'font-size:12px;opacity:.7;margin:-4px 2px 6px;min-height:14px';
@@ -3331,13 +3385,21 @@
       for (const ad of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ad, e => e.stopPropagation());
       inp.addEventListener('input', suz);
       new MutationObserver(() => { if (inp.value) suz(); }).observe(liste, { childList: true });
-      baslik.after(inp, say); setTimeout(() => inp.focus(), 50);
+      baslik.after(inp, say); inp.focus(); setTimeout(() => inp.focus(), 50);
     } catch (e) { hataYaz('harita-ara', e); }
-  }, 300);
+  }
+  // Pencere ekrana eklendiği anda (çizilmeden önce) arama kutusu da eklenir; tarama / sayaç yok.
+  // Pencere parça parça kurulsa bile kutu hazır olduğu ilk değişiklikte eklenir.
+  try {
+    new MutationObserver(() => { try { if (document.querySelector('.pick-stadium-view:not([data-kic-ara])')) haritaAraKur(); } catch (e) {} }).observe(document, { childList: true, subtree: true });
+  } catch (e) { hataYaz('harita-ara-izle', e); }
+  haritaAraKur();
 
   // ---------- Oto store: harita yüklenince (ve odaya girince) /store ile haritayı kendi listene kaydeder ----------
   // /store komutu Haxball'un kendi komutudur, yalnızca sende çalışır, odaya mesaj gitmez
-  const otoStoreAcik = () => ls('kic-otostore', '0') === '1';
+  let otoStoreB = ls('kic-otostore', '0') === '1';                        // ayar değişince ayar satırı günceller (her seferinde localStorage okunmaz)
+  const otoStoreAcik = () => otoStoreB;
+  const STORE_MESAJ = /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/;
   let storeGizle = 0, storeOda = null; let storeGorulen; try { storeGorulen = new Set(JSON.parse(localStorage.getItem('kic-storeh') || '[]')); } catch (e) { storeGorulen = new Set(); }
   let storeSon = 0, storeOdaSon = 0;
   function storeGonder() {
@@ -3347,30 +3409,37 @@
     storeGizle = Date.now() + 3000;
     sohbeteYaz('/store');
   }
-  setInterval(() => {
+  // Tek bir sohbet satırı: harita yüklendi satırıysa /store gönderilir, /store'un cevabı (kısa süre içinde) gizlenir
+  function storeSatir(p, t) {
+    if (storeGizle > Date.now() && STORE_MESAJ.test(t)) { p.style.display = 'none'; return; }
+    const m = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(t);
+    if (m && !storeGorulen.has(m[2])) { storeGorulen.add(m[2]); try { localStorage.setItem('kic-storeh', JSON.stringify([...storeGorulen].slice(-500))); } catch (e) {} setTimeout(storeGonder, 600); }
+  }
+  // Sohbete yeni satır eklenince çalışır (tarama / sayaç yok); yazısı henüz boş olan satır yazısı gelince işlenir
+  const storeIzle = new MutationObserver(() => {
     try {
-      if (!otoStoreAcik()) return;
-      const log = $('.chatbox-view [data-hook="log"]') || $('[data-hook="log"]'); if (!log) { storeOda = null; return; }
-      const satirlarP = log.querySelectorAll('p');
-      if (storeOda !== log) {
-        storeOda = log;
-        let sonH = null; for (const p of satirlarP) { p.dataset.kicSt = 1; const mm = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(p.textContent.trim()); if (mm) sonH = mm[2]; }
-        // sohbet kutusu yeniden kurulunca (oyuna girip çıkma vb.) aynı harita tekrar kaydedilmesin: 3 dk içinde ya da son harita zaten kayıtlıysa atla
-        if (Date.now() - storeOdaSon > 180000 && !(sonH && storeGorulen.has(sonH))) { storeOdaSon = Date.now(); setTimeout(storeGonder, 3000); }
-        return;
-      }      // yeni oda: bir kez dene
-      for (const p of satirlarP) {
-        if (p.dataset.kicSt) {
-          if (storeGizle > Date.now() && /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/.test(p.textContent.trim())) p.style.display = 'none';
-          continue;
-        }
-        p.dataset.kicSt = 1;
-        const m = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(p.textContent.trim());
-        if (m && !storeGorulen.has(m[2])) { storeGorulen.add(m[2]); try { localStorage.setItem('kic-storeh', JSON.stringify([...storeGorulen].slice(-500))); } catch (e) {} setTimeout(storeGonder, 600); }
-        if (storeGizle > Date.now() && /^(Stadium stored|Can't store default stadium\.?|Couldn't store stadium)$/.test(p.textContent.trim())) p.style.display = 'none';
-      }
+      if (!otoStoreAcik() || !storeOda) return;
+      for (const p of storeOda.querySelectorAll('p:not([data-kic-st])')) { const t = p.textContent.trim(); if (!t) continue; p.dataset.kicSt = 1; storeSatir(p, t); }
     } catch (e) { hataYaz('otostore', e); }
-  }, 700);
+  });
+  function storeBagla(log) {
+    storeIzle.disconnect(); storeOda = log;
+    if (!log) return;
+    let sonH = null;
+    for (const p of log.querySelectorAll('p')) { p.dataset.kicSt = 1; const mm = /^Stadium "(.*)" \(([0-9a-f]+)\) loaded/i.exec(p.textContent.trim()); if (mm) sonH = mm[2]; }
+    // sohbet kutusu yeniden kurulunca (oyuna girip çıkma vb.) aynı harita tekrar kaydedilmesin: 3 dk içinde ya da son harita zaten kayıtlıysa atla
+    if (Date.now() - storeOdaSon > 180000 && !(sonH && storeGorulen.has(sonH))) { storeOdaSon = Date.now(); setTimeout(storeGonder, 3000); }      // yeni oda: bir kez dene
+    storeIzle.observe(log, { childList: true, subtree: true, characterData: true });
+  }
+  function storeKontrol() {             // oda sohbeti ekrana gelince ya da gidince
+    if (!otoStoreAcik()) { if (storeOda) { storeIzle.disconnect(); storeOda = null; } return; }
+    if (storeOda && storeOda.isConnected) return;
+    const log = $('.chatbox-view [data-hook="log"]') || $('[data-hook="log"]');
+    if (log !== storeOda) storeBagla(log);
+  }
+  new MutationObserver(() => { try { storeKontrol(); } catch (e) { hataYaz('otostore', e); } }).observe(document, { childList: true, subtree: true });
+  window.__kicStoreAyar = v => { otoStoreB = v; storeKontrol(); };
+  try { storeKontrol(); } catch (e) {}
 
   // ---------- Favori odalar ----------
   // Create Room'un altında "Favori ekle" ve "Favori odalar" butonları; Favori odalar'a basınca listede sadece favoriler kalır

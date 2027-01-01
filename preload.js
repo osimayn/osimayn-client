@@ -10,7 +10,7 @@ try {
       const { ipcRenderer } = require('electron');
       window.__kicIpc = { zoomAl: () => ipcRenderer.sendSync('kic-zoom-al'), zoomYaz: v => ipcRenderer.send('kic-zoom', v),
         klasorAl: () => ipcRenderer.sendSync('kic-klasor-al'), klasorSec: t => ipcRenderer.invoke('kic-klasor-sec', t), klasorSifirla: t => ipcRenderer.invoke('kic-klasor-sifirla', t),
-        otoRec: () => ipcRenderer.send('kic-otorec'), odaAdi: a => ipcRenderer.send('kic-oda', a),
+        otoRec: () => ipcRenderer.send('kic-otorec'), odaAdi: a => ipcRenderer.send('kic-oda', a), odaLink: l => ipcRenderer.send('kic-oda-link', l), dcAl: () => ipcRenderer.sendSync('kic-dc-al'), dcYaz: (k, v) => ipcRenderer.send('kic-dc-yaz', k, v),
         indirildi: f => ipcRenderer.on('kic-indi', (e, b) => f(b)),
         kapaniyor: f => ipcRenderer.on('kic-kapaniyor', () => f()),
         guncelAl: () => ipcRenderer.sendSync('kic-guncel-al'), guncelYaz: v => ipcRenderer.send('kic-guncel-yaz', v),
