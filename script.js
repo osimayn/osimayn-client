@@ -203,7 +203,7 @@
     });
     ayar.hazir1 = true; kaydet();
   }
-  if (!['yok', 'duz', 'resim', 'cim', 'koyucim', 'parke', 'salon', 'gece'].includes(ayar.saha)) ayar.saha = 'yok';
+  if (!['yok', 'duz', 'resim', 'cim', 'koyucim', 'parke', 'salon', 'gece', 'duman', 'arduvaz', 'petrol', 'zeytin', 'adacayi', 'murdum', 'kahve'].includes(ayar.saha)) ayar.saha = 'yok';
 
   // Çizim kancaları hep açık (kapatma ayarı kaldırıldı; eskiden açık bırakanda da geri gelir)
   let kancaKapali = false;
@@ -549,6 +549,20 @@
     desenCiz(ctx, W, forma, desen);
     ctx.restore();
   }
+
+  // Stats penceresi için takım forması (şerit + açı + desen) hazır resim olarak: takimNo 0 = Red, 1 = Blue
+  window.__kicFormaResim = takimNo => {
+    if (!ayar.aktif) return null;
+    let takim = takimNo ? 'mavi' : 'kirmizi';
+    if (ayar.ters !== !!window.__kicTers) takim = takimNo ? 'kirmizi' : 'mavi';
+    const f = takimFormasi(takim === 'kirmizi' ? ayar.kirmizi : ayar.mavi, takim);
+    if (!f) return null;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.kicYok = true;
+    const ctx = cv.getContext('2d'), onceki = boyaniyor;
+    boyaniyor = true;
+    try { seritCiz(ctx, 128, f, takim === 'kirmizi' ? ayar.desenK : ayar.desenM); } finally { boyaniyor = onceki; }
+    return { resim: cv, yazi: f.yazi };
+  };
 
   // HaxColors gibi önizleme: yuvarlak oyuncu, şeritler, siyah kenar, ortada 7
   function onizlemeCiz(cv, kod, desen, takim) {
@@ -1124,7 +1138,7 @@
       orj.drawImage.call(cv.getContext('2d'), img, 0, 0, cv.width, cv.height);
       boyaniyor = false;
       URL.revokeObjectURL(url);
-      bitti(cv.toDataURL('image/jpeg', 0.8));
+      bitti(cv.toDataURL('image/webp', 0.85));   // webp saydamlığı korur (jpeg siyaha çevirirdi)
     };
     img.src = url;
   }
@@ -1522,7 +1536,26 @@
       sar(x, y, 16, (px, py) => { c.strokeStyle = `rgba(${renk},${a})`; c.lineWidth = 1 + r() * 0.8; c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(an) * boy, py + Math.sin(an) * boy); c.stroke(); });
     }
   }
+  // Sade koyu temalar: a zemin, b yakın ton desen (karo her yönde tekrar eder)
+  const sadeYap = (c, r, a, b, desen) => {
+    const W = KARO_PX, d = W / 4;
+    c.fillStyle = a; c.fillRect(0, 0, W, W); c.fillStyle = b;
+    if (desen === 'yatay') for (let i = 0; i < 4; i += 2) c.fillRect(0, i * d, W, d);
+    else if (desen === 'dama') for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if ((i + j) % 2) c.fillRect(i * d, j * d, d, d); }
+    else if (desen === 'ince') for (let i = 0; i < 8; i += 2) c.fillRect(i * d / 2, 0, d / 2, W);
+    else if (desen === 'capraz') for (let x = -W; x < W; x += W / 2) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + W / 4, 0); c.lineTo(x + W * 1.25, W); c.lineTo(x + W, W); c.closePath(); c.fill(); }
+    else if (desen === 'baklava') for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = (i + .5) * W / 2, y = (j + .5) * W / 2, k = W / 4; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fill(); }
+    else if (desen === 'nokta') for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.beginPath(); c.arc((i + .5 + (j % 2) / 2) * W / 8 % W, (j + .5) * W / 8, W / 60, 0, Math.PI * 2); c.fill(); }
+    lekeler(c, r, desen === 'leke' ? 90 : 30, 60, 150, '255,255,255', '0,0,0', desen === 'leke' ? 0.06 : 0.02);
+  };
   const SAHA_TEMA = {
+    duman: { ad: '🌫️ Duman grisi', ciz(c, r) { sadeYap(c, r, '#25282c', '#33373d', 'nokta'); } },
+    arduvaz: { ad: '🔷 Arduvaz mavisi', ciz(c, r) { sadeYap(c, r, '#1f2a38', '#243141', 'yatay'); } },
+    petrol: { ad: '🌊 Petrol', ciz(c, r) { sadeYap(c, r, '#17302f', '#1c3938', 'dama'); } },
+    zeytin: { ad: '🫒 Zeytin', ciz(c, r) { sadeYap(c, r, '#2c3322', '#333b28', 'ince'); } },
+    adacayi: { ad: '🍃 Adaçayı', ciz(c, r) { sadeYap(c, r, '#28392f', '#2f4237', 'capraz'); } },
+    murdum: { ad: '🍇 Mürdüm', ciz(c, r) { sadeYap(c, r, '#2c2231', '#36293c', 'baklava'); } },
+    kahve: { ad: '🤎 Sütlü kahve', ciz(c, r) { sadeYap(c, r, '#322923', '#3a3029', 'leke'); } },
     cim: { ad: '🌿 Çim (şeritli)', ciz(c, r) {
       cimYap(c, r, { sol: ['#366836', '#3c7240'], orta: ['#3a6e3a', '#417a43'], acik: '150,215,110', koyu: '8,40,16', leke: 0.07 });
     } },
@@ -1598,9 +1631,35 @@
   const sahaKareBitir = () => {
     sahaKareBekle = false; sahaDokuCizildi = false; sahaIcDolu = false;
     // Doku sadece açık renkli (beyaz) saha çizgilerinin içine serilir; haritanın dışındaki renkli duvar/çizgiler kutuyu büyütmesin
-    const kutu = yeniBeyaz && yeniBeyaz.n > 1 ? yeniBeyaz : yeniKutu;
+    // önce açık renkli çizgilerin sınırı; sahası koyu çizgili haritalarda bu sadece küçük bir parça çıkar, o zaman tüm çizgilere bakılır
+    const acikIc = sahaIciBul(yeniDuz.filter(c => c[4])), tumIc = sahaIciBul(yeniDuz), alan = k => (k.x1 - k.x0) * (k.y1 - k.y0);
+    const kutu = (acikIc && (!tumIc || alan(acikIc) >= alan(tumIc) * .5) ? acikIc : tumIc) || (yeniBeyaz && yeniBeyaz.n > 1 ? yeniBeyaz : yeniKutu);
+    yeniDuz = [];
     if (kutu && kutu.n > 1) { sahaKutu = kutu; sahaKutuT = performance.now(); }
     yeniKutu = yeniBeyaz = null;
+  };
+  // Sahanın içi: uzun yatay çizgiler (taç çizgileri) sınırı verir; kale filesi gibi kısa çizgiler sahayı dışarı taşırmaz. Kale içleri ayrı kutu olarak boyanır.
+  let yeniDuz = [], kalem = null;                    // bu karede çizilen düz çizgiler [x0, y0, x1, y1, açık renkli mi]
+  const sahaIciBul = duz => {
+    const yatay = duz.filter(c => Math.abs(c[3] - c[1]) < 1);
+    const enUzun = Math.max(0, ...yatay.map(c => Math.abs(c[2] - c[0])));
+    const uzun = yatay.filter(c => Math.abs(c[2] - c[0]) >= enUzun * .5);
+    if (!uzun.length) return null;
+    let x0 = Math.min(...uzun.map(c => Math.min(c[0], c[2]))), x1 = Math.max(...uzun.map(c => Math.max(c[0], c[2])));
+    const y0 = Math.min(...uzun.map(c => c[1])), y1 = Math.max(...uzun.map(c => c[1])), en = x1 - x0, boy = y1 - y0;
+    if (!(en > 100 && boy > 100)) return null;
+    for (const [ax, ay, bx, by] of duz) {             // köşesi yuvarlak sahalarda kale çizgisi taç çizgisinden biraz dışarıda kalır
+      if (Math.abs(bx - ax) >= 1 || Math.abs(by - ay) < boy * .15 || Math.min(Math.abs(Math.min(ay, by) - y0), Math.abs(Math.max(ay, by) - y1)) > boy * .12) continue;
+        if (Math.min(ay, by) < y0 - 2 || Math.max(ay, by) > y1 + 2) continue;   // taç çizgilerinden taşan çubuk (kale arkası vb.) saha sınırı değildir
+      if (ax < x0 && x0 - ax < en * .12) x0 = ax; if (ax > x1 && ax - x1 < en * .12) x1 = ax;
+    }
+    // Kale çizgisi köşede taç çizgisiyle birleşir: iki yanda da varsa zemin tam orada biter (arkadaki çubuk / fazlalık boyanmaz)
+    const kose = duz.filter(([ax, ay, bx, by]) => Math.abs(bx - ax) < 1 && Math.abs(by - ay) >= boy * .15
+      && Math.min(ay, by) >= y0 - 4 && Math.max(ay, by) <= y1 + 4
+      && (Math.abs(Math.min(ay, by) - y0) <= 4 || Math.abs(Math.max(ay, by) - y1) <= 4)).map(c => c[0]);
+    const sol = kose.filter(x => Math.abs(x - x0) < en * .12), sag = kose.filter(x => Math.abs(x - x1) < en * .12);
+    if (sol.length && sag.length) { x0 = Math.min(...sol); x1 = Math.max(...sag); }
+    return { x0, y0, x1, y1, n: 2 };                   // kale içleri boyanmaz
   };
   const sahaKareIsle = () => { if (!sahaKareBekle) { sahaKareBekle = true; queueMicrotask(sahaKareBitir); } };
   const cizgiAcikMi = c => {
@@ -1620,7 +1679,7 @@
     if (sahaCtx && cizgiAcikMi(sahaCtx.strokeStyle)) kutuyaEkle(yeniBeyaz || (yeniBeyaz = yeniKutuOlustur()), x, y);
   };
   const sahaCizgisi = ctx => {
-    const v = !!SAHA_TEMA[ayar.saha] && !kancaKapali && !boyaniyor && ctx.lineWidth === 3 && ctx.canvas.isConnected && ctx.canvas.width > 300;
+    const v = (!!SAHA_TEMA[ayar.saha] || (ayar.saha === 'resim' && !!sahaFoto)) && !kancaKapali && !boyaniyor && ctx.lineWidth === 3 && ctx.canvas.isConnected && ctx.canvas.width > 300;
     if (v) sahaCtx = ctx;
     return v;
   };
@@ -1637,21 +1696,43 @@
       return strokeAsil.apply(this, arguments);
     };
   })();
+  // Resim bir kere karartılıp saklanır; saydam yerleri saydam kalır, altındaki normal saha görünür
+  let koyuCv = null, koyuSrc = '';
+  function koyuResim(img) {
+    if (koyuCv && koyuSrc === img.src) return koyuCv;
+    const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const c = cv.getContext('2d'), eski = boyaniyor; boyaniyor = true;
+    orj.drawImage.call(c, img, 0, 0);
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(0,0,0,0.35)'; orj.fillRect.call(c, 0, 0, cv.width, cv.height);
+    boyaniyor = eski; koyuSrc = img.src;
+    return koyuCv = cv;
+  }
   function sahaDokuCiz(ctx) {
+    if (ayar.saha === 'resim') {                       // kendi resmin: saha çizgilerinin içine tam oturur
+      const img = sahaResmi(), k = sahaKutu; if (!img || !k) return;
+      orj.drawImage.call(ctx, koyuResim(img), k.x0, k.y0, k.x1 - k.x0, k.y1 - k.y0); return;
+    }
     const p = sahaDesen(ayar.saha); if (!p || !sahaKutu) return;
     const e = ctx.fillStyle; ctx.fillStyle = p;
-    orj.fillRect.call(ctx, sahaKutu.x0, sahaKutu.y0, sahaKutu.x1 - sahaKutu.x0, sahaKutu.y1 - sahaKutu.y0);   // fillRect çizilmekte olan yolu bozmaz
+    for (const k of [sahaKutu]) orj.fillRect.call(ctx, k.x0, k.y0, k.x1 - k.x0, k.y1 - k.y0);   // fillRect çizilmekte olan yolu bozmaz
     ctx.fillStyle = e;
   }
   P.moveTo = function (x, y) {
     if (sahaCizgisi(this)) {
       sahaKareIsle();
       if (!sahaDokuCizildi && !sahaIcDolu && sahaKutu && performance.now() - sahaKutuT < 1500) { sahaDokuCizildi = true; sahaDokuCiz(this); }
-      kutuEkle(x, y);
+      kutuEkle(x, y); kalem = [x, y];
     }
     return moveToOrj.apply(this, arguments);
   };
-  P.lineTo = function (x, y) { if (sahaCizgisi(this)) kutuEkle(x, y); return lineToOrj.apply(this, arguments); };
+  P.lineTo = function (x, y) {
+    if (sahaCizgisi(this)) {
+      kutuEkle(x, y);
+      if (kalem && yeniDuz.length < 3000) yeniDuz.push([kalem[0], kalem[1], x, y, cizgiAcikMi(this.strokeStyle)]);
+      kalem = [x, y];
+    }
+    return lineToOrj.apply(this, arguments);
+  };
 
   const zeminDesen = new WeakSet();
   let sahaFoto = null, sahaFotoImg = null;
@@ -1685,11 +1766,11 @@
     return Math.min(a.x, b.x) <= 1 && Math.min(a.y, b.y) <= 1 && Math.max(a.x, b.x) >= c.width - 1 && Math.max(a.y, b.y) >= c.height - 1;
   }
   function disZeminCiz(ctx, args) {
-    if (SAHA_TEMA[ayar.saha]) return orj.fillRect.apply(ctx, args);       // hazır temalar sahanın dışını boyamaz
-    if (ayar.saha === 'resim') {
-      const img = sahaResmi();
-      return img ? resimDose(ctx, img) : orj.fillRect.apply(ctx, args);
+    if (SAHA_TEMA[ayar.saha]) {                        // hazır temalar: dışı yalnızca arkaplan rengi seçildiyse boyanır
+      if (ayar.temaArkaAcik === false || !/^#[0-9a-f]{6}$/i.test(ayar.temaArka || '')) return orj.fillRect.apply(ctx, args);
+      const onceki = ctx.fillStyle; ctx.fillStyle = ton(ayar.temaArka, -0.25); orj.fillRect.apply(ctx, args); ctx.fillStyle = onceki; return;
     }
+    if (ayar.saha === 'resim' && !ayar.resimDuz) return orj.fillRect.apply(ctx, args);   // sahanın dışı boyanmaz
     const eski = ctx.fillStyle;
     ctx.fillStyle = ton(sahaAnaRenk(), -0.25);
     orj.fillRect.apply(ctx, args);
@@ -1703,12 +1784,7 @@
       const p = sahaDesen(ayar.saha);
       if (p) { sahaIcDolu = true; sahaKareIsle(); ctx.fillStyle = p; orj.fill.apply(ctx, args); ctx.fillStyle = eski; return; }
     }
-    if (ayar.saha === 'resim') {
-      const img = sahaResmi();
-      if (!img) return orj.fill.apply(ctx, args);
-      ctx.save(); ctx.clip(); resimDose(ctx, img); ctx.restore();
-      return;
-    }
+    if (ayar.saha === 'resim' && !ayar.resimDuz) return orj.fill.apply(ctx, args);       // resim çizgiler çizilirken üstüne serilir
     ctx.fillStyle = sahaAnaRenk();
     orj.fill.apply(ctx, args);
     ctx.fillStyle = eski;
@@ -2353,9 +2429,12 @@
       <label class="t" style="margin-top:0">Tema
         <select id="hr-saha" style="flex:1">${Object.entries(SAHALAR).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
         <input type="color" id="hr-saha-renk" style="width:40px;height:22px;padding:0;border:0;background:none;cursor:pointer"></label>
+      <label class="t" id="hr-saha-arka-satir" style="display:none">Arkaplan rengi
+        <span style="flex:1"></span><input type="checkbox" id="hr-saha-arka-acik" title="Seçtiğin arkaplan rengini kullan" style="margin:0 8px 0 0;cursor:pointer"><input type="color" id="hr-saha-arka" value="#2f2d2c" style="width:40px;height:22px;padding:0;border:0;background:none;cursor:pointer"></label>
       <label class="t">Çizgi rengi
-        <span style="flex:1"></span><button type="button" id="hr-cizgi-sifir" title="Eski rengine dön" style="margin-right:6px">Sıfırla</button><input type="color" id="hr-cizgi-renk" value="#c7e6bd" style="width:40px;height:22px;padding:0;border:0;background:none;cursor:pointer"></label>
+        <span style="flex:1"></span><input type="checkbox" id="hr-cizgi-acik" title="Seçtiğin çizgi rengini kullan" style="margin:0 8px 0 0;cursor:pointer"><input type="color" id="hr-cizgi-renk" value="#c7e6bd" style="width:40px;height:22px;padding:0;border:0;background:none;cursor:pointer"></label>
       <button id="hr-saha-foto" style="width:100%;margin-top:6px;display:none">Saha resmi seç</button>
+      <button id="hr-saha-duz" style="width:100%;margin-top:6px;display:none"></button>
       <input type="file" id="hr-saha-dosya" accept="image/*" style="display:none">
       </details>
       `;
@@ -2426,7 +2505,10 @@
     const izR = () => { ayar.izRenk = q('#hr-iz-renk-ac').checked ? q('#hr-iz-renk').value : ''; kaydet(); };
     q('#hr-iz-renk-ac').onchange = izR; q('#hr-iz-renk').oninput = () => { q('#hr-iz-renk-ac').checked = true; izR(); };
     const sahaDugmeleri = () => {
-      q('#hr-saha-renk').style.display = ayar.saha === 'duz' ? '' : 'none';
+      q('#hr-saha-renk').style.display = ayar.saha === 'duz' || (ayar.saha === 'resim' && ayar.resimDuz) ? '' : 'none';
+      q('#hr-saha-duz').style.display = ayar.saha === 'resim' ? '' : 'none';
+      q('#hr-saha-arka-satir').style.display = SAHA_TEMA[ayar.saha] ? '' : 'none';
+      q('#hr-saha-duz').textContent = (ayar.resimDuz ? '✔' : '✖') + ' Düz renk kullan';
       q('#hr-saha-foto').style.display = ayar.saha === 'resim' ? '' : 'none';
       q('#hr-saha-foto').textContent = sahaFoto ? 'Saha resmini değiştir' : 'Saha resmi seç';
     };
@@ -2437,6 +2519,11 @@
       if (ayar.saha === 'resim' && !sahaFoto) q('#hr-saha-dosya').click(); else oyunaOdaklan();
     };
     q('#hr-saha-renk').oninput = e => { ayar.sahaRenk = e.target.value; kaydet(); };
+    if (ayar.temaArka) q('#hr-saha-arka').value = ayar.temaArka;
+    q('#hr-saha-arka-acik').checked = !!ayar.temaArka && ayar.temaArkaAcik !== false;
+    q('#hr-saha-arka').oninput = e => { ayar.temaArka = e.target.value; ayar.temaArkaAcik = true; q('#hr-saha-arka-acik').checked = true; kaydet(); };
+    q('#hr-saha-arka-acik').onchange = e => { ayar.temaArka = q('#hr-saha-arka').value; ayar.temaArkaAcik = e.target.checked; kaydet(); oyunaOdaklan(); };
+    q('#hr-saha-duz').onclick = () => { ayar.resimDuz = !ayar.resimDuz; kaydet(); sahaDugmeleri(); oyunaOdaklan(); };
     q('#hr-saha-foto').onclick = () => { q('#hr-saha-dosya').value = ''; q('#hr-saha-dosya').click(); };
     q('#hr-saha-dosya').onchange = e => {
       const f = e.target.files[0];
@@ -2448,12 +2535,15 @@
     };
     sahaDugmeleri();
     {
-      let kayitli = ''; try { kayitli = localStorage.getItem('kic-cizgi-renk') || ''; } catch (e) {}
+      let kayitli = '', secili = ''; try { kayitli = localStorage.getItem('kic-cizgi-renk') || ''; secili = localStorage.getItem('kic-cizgi-secili') || ''; } catch (e) {}
+      q('#hr-cizgi-acik').checked = !!kayitli;           // işaretliyse kendi rengin, değilse normal çizgi rengi
+      if (/^#[0-9a-f]{6}$/i.test(secili)) q('#hr-cizgi-renk').value = secili;
       if (/^#[0-9a-f]{6}$/i.test(kayitli)) q('#hr-cizgi-renk').value = kayitli;
       const yaz = v => { try { localStorage.setItem('kic-cizgi-renk', v); } catch (e) {} window.dispatchEvent(new Event('kic-cizgi-renk')); };
-      const renkIsle = e => yaz(e.target.value);
+      const sakla = v => { try { localStorage.setItem('kic-cizgi-secili', v); } catch (e) {} };
+      const renkIsle = e => { sakla(e.target.value); q('#hr-cizgi-acik').checked = true; yaz(e.target.value); };
       q('#hr-cizgi-renk').addEventListener('input', renkIsle); q('#hr-cizgi-renk').addEventListener('change', renkIsle);
-      q('#hr-cizgi-sifir').onclick = () => { q('#hr-cizgi-renk').value = '#c7e6bd'; yaz(''); };
+      q('#hr-cizgi-acik').onchange = e => { const v = q('#hr-cizgi-renk').value; sakla(v); yaz(e.target.checked ? v : ''); };
     }
     q('#hr-avatar-ac').onclick = () => {
       avatarPencereKur();

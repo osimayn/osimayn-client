@@ -1955,6 +1955,13 @@
   let otoSaha = null, otoSure = 0, otoToplam = 0;   // yeni maçı ayırt etmek için: saha, saat, toplam gol
   const otoDugme = () => $('[data-hook="rec-btn"]');
   const otoHaber = () => { try { window.__kicIpc.otoRec(); } catch (e) {} };
+  // Oto rec çalışırken R'ye (ya da Rec düğmesine) basıp bitirirsen o kayıt da "Oto Rec" klasörüne gider
+  document.addEventListener('click', e => {
+    try {
+      const b = e.target && e.target.closest && e.target.closest('[data-hook="rec-btn"]');
+      if (b && otoAktif && b.classList.contains('active')) otoHaber();       // tıklanınca 'active' kalkar: şu an kayıt açık, bu tıklama onu bitirir
+    } catch (er) {}
+  }, true);
   // Oda adı rec dosyasının adında kullanılır
   let odaSon = '';
   function odaAdiYaz(ad) { if (ad === odaSon) return; odaSon = ad; try { window.__kicIpc.odaAdi(ad); } catch (e) {} odaLinkiPlanla(ad); }
