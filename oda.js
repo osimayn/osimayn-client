@@ -119,7 +119,11 @@
     sonSayacYazi = yazi;
     if (!ilk) listeYenilendi();
   }
-  setInterval(sayacKontrol, 15);
+  // Oda listesindeyken 15 ms, oyundayken (yazı ekranda yokken) 500 ms'de bir bakar
+  (function sayacDongu() {
+    try { sayacKontrol(); } catch (e) {}
+    setTimeout(sayacDongu, sayacEl && sayacEl.isConnected ? 15 : 500);
+  })();
 
   function listeYenilendi() {
     const simdi = Date.now();
@@ -243,12 +247,12 @@
     }
   }, 200);
 
-  // Performans ölçümü: Ctrl+Shift+P başlatır, tekrar basınca bitirip raporu panoya kopyalar (motoru script.js'te)
+  // Performans ölçümü: Ctrl+Shift+L başlatır, tekrar basınca bitirip raporu panoya kopyalar (motoru script.js'te)
   document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey && e.shiftKey && e.code === 'KeyP') || !window.__kicProf) return;
+    if (!(e.ctrlKey && e.shiftKey && e.code === 'KeyL') || !window.__kicProf) return;
     e.preventDefault();
     const p = window.__kicProf;
-    if (!p.acik) { p.baslat(); bildirim('Ölçüm başladı: normal oyna, bitince tekrar Ctrl+Shift+P'); return; }
+    if (!p.acik) { p.baslat(); bildirim('Ölçüm başladı: normal oyna, bitince tekrar Ctrl+Shift+L'); return; }
     const rapor = p.bitir();
     try { navigator.clipboard.writeText(rapor).then(() => bildirim('Rapor kopyalandı, bana yapıştır'), () => bildirim('Kopyalanamadı')); } catch (er) { bildirim('Kopyalanamadı'); }
   }, true);
@@ -1030,7 +1034,16 @@
     kok.style.setProperty('--kic-ort', renk || 'rgba(0,0,0,.4)');
     kok.classList.add('kic-karart');
   }
-  setInterval(() => { try { karartUygula(); } catch (e) {} }, 100);
+  // Sayaç yok: sayfaya eleman eklenince/çıkarılınca (pencere açılıp kapanınca) bir kez bakar. Yazı değişiklikleri sayılmaz.
+  { let bekle = false;
+    const mo = new MutationObserver(ms => {
+      if (bekle) return;
+      if (!ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.nodeType === 1))) return;
+      bekle = true;
+      requestAnimationFrame(() => { bekle = false; try { karartUygula(); } catch (e) {} });
+    });
+    try { mo.observe(document, { childList: true, subtree: true }); } catch (e) {}
+  }
   // Leave'e basılınca ya da replay ekranı kalkınca gol okları hemen silinir
   window.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.replay-controls-view button');
